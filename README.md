@@ -7,6 +7,8 @@ Este repositório é só documentação — não contém código de aplicação 
 ## Índice
 
 - [arquitetura.md](arquitetura.md) — visão preliminar da arquitetura (nada definitivo até o desafio ser apresentado)
+- [estrategia-git.md](estrategia-git.md) — branches, fluxo de Merge Request e Merge Gate, válido para os 5 repositórios
+- [restricoes-fase-atual.md](restricoes-fase-atual.md) — o que pode ser feito livremente e o que exige autorização explícita da dupla DevOps nesta fase
 - [onboarding-checklist.md](onboarding-checklist.md) — checklist para qualquer novo integrante
 - [plano-atuacao-devops.md](plano-atuacao-devops.md) — coordenação compartilhada entre Walquiria e Édina
 - [checklist-decisoes-desafio.md](checklist-decisoes-desafio.md) — perguntas a responder quando o desafio chegar
@@ -15,4 +17,4 @@ Este repositório é só documentação — não contém código de aplicação 
 
 ## Convenções
 
-Mesma estratégia de branches dos demais repositórios: `hml` e `main`, protegidas, sem push direto. Alterações de documentação passam por `docs/*` → MR para `hml` → MR para `main`, como qualquer outra mudança.
+Estratégia de branches detalhada em [estrategia-git.md](estrategia-git.md): `hml` e `main`, protegidas, sem push direto. Alterações de documentação passam por `docs/*` → MR para `hml` → MR para `main`, como qualquer outra mudança.

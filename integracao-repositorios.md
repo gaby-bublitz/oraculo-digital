@@ -4,11 +4,11 @@ Grupo GitLab: [devs2blu-hackathon-grupo-02](https://gitlab.com/devs2blu-hackatho
 
 | Repositório | Depende de | Fornece |
 |---|---|---|
-| `devops-infra` | nada (base) | Terraform (VPC/EKS/ECR/IAM-OIDC/ALB), templates GitLab CI (`gitlab-ci/templates/`), base Kubernetes/Kustomize (`kubernetes/base`, `kubernetes/overlays`), observabilidade |
-| `backend-java` | `devops-infra` (CI templates, saídas Terraform) | imagem/deploy do serviço Java |
-| `backend-csharp` | `devops-infra` (CI templates, saídas Terraform) | imagem/deploy do serviço C# |
-| `frontend-flutter` | `devops-infra` (CI templates, saídas Terraform, se Web) | imagem/deploy do frontend (se Web) |
-| `docs` | nada | documentação lida por todos os outros repositórios |
+| [devops-infra](https://gitlab.com/devs2blu-hackathon-grupo-02/devops-infra) | nada (base) | Terraform (VPC/EKS/ECR/IAM-OIDC/ALB, único cluster compartilhado em `environments/core`), templates GitLab CI (`gitlab-ci/templates/`), base Kubernetes/Kustomize (`kubernetes/base`, `kubernetes/overlays`), observabilidade |
+| [backend-java](https://gitlab.com/devs2blu-hackathon-grupo-02/backend-java) | `devops-infra` (CI templates, saídas Terraform) | imagem/deploy do serviço Java |
+| [backend-csharp](https://gitlab.com/devs2blu-hackathon-grupo-02/backend-csharp) | `devops-infra` (CI templates, saídas Terraform) | imagem/deploy do serviço C# |
+| [frontend-flutter](https://gitlab.com/devs2blu-hackathon-grupo-02/frontend-flutter) | `devops-infra` (CI templates, saídas Terraform, se Web) | imagem/deploy do frontend (se Web) |
+| [docs](https://gitlab.com/devs2blu-hackathon-grupo-02/docs) | nada | documentação lida por todos os outros repositórios |
 
 ## Como cada app consome o devops-infra
 
@@ -27,6 +27,8 @@ include:
 ```
 
 As variáveis `ECR_REGISTRY`, `EKS_CLUSTER_NAME` e as roles OIDC (`AWS_CI_ROLE_ARN`) vêm das saídas do Terraform em `devops-infra/terraform/environments/core` e são configuradas manualmente como CI/CD variables em cada projeto de app — nunca commitadas.
+
+Nos 3 repositórios de aplicação, a pipeline está atualmente bloqueada (`workflow: rules: when: never`) até que exista código de aplicação real — ver a seção "Pipeline de CI/CD" do `README.md` de cada um.
 
 ## Comunicação entre Java e C#
 
