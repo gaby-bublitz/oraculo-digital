@@ -1,3 +1,4 @@
+---
 # values.yaml de exemplo para o chart prometheus-community/kube-prometheus-stack.
 # Instalação opcional, só depois de validar capacidade real do cluster
 # (ver docs/checklist-decisoes-desafio.md). Nada aqui é aplicado automaticamente.
@@ -7,7 +8,8 @@
 
 prometheus:
   prometheusSpec:
-    retention: 7d # cluster pequeno/compartilhado — não guardar métricas por muito tempo
+    # Cluster pequeno/compartilhado — não guardar métricas por muito tempo.
+    retention: 7d
     resources:
       requests:
         cpu: 200m
@@ -18,10 +20,12 @@ prometheus:
     serviceMonitorSelectorNilUsesHelmValues: false
 
 alertmanager:
-  enabled: false # habilitar só se o hackathon precisar de alertas reais
+  # Habilitar só se o hackathon precisar de alertas reais.
+  enabled: false
 
 grafana:
-  enabled: false # Grafana é instalado pelo chart próprio em observability/grafana/values.yaml
+  # Grafana é instalado pelo chart próprio em observability/grafana/values.yaml.
+  enabled: false
 
 nodeExporter:
   enabled: true

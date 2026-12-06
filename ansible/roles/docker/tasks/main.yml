@@ -5,25 +5,24 @@
     state: present
     update_cache: true
 
-- name: Criar diretório para chaves apt
-  ansible.builtin.file:
-    path: /etc/apt/keyrings
-    state: directory
-    mode: "0755"
-
-- name: Baixar chave GPG oficial do Docker
-  ansible.builtin.get_url:
-    url: https://download.docker.com/linux/ubuntu/gpg
-    dest: /etc/apt/keyrings/docker.asc
-    mode: "0644"
-
-- name: Adicionar repositório apt do Docker
-  ansible.builtin.apt_repository:
-    repo: "deb [arch={{ ansible_facts['architecture'] }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_facts['lsb']['codename'] }} stable"
+- name: Adicionar repositório apt do Docker (formato deb822)
+  # deb822_repository baixa e valida a chave GPG (signed_by por URL),
+  # cria /etc/apt/keyrings e escreve o .sources — substitui a dupla
+  # get_url (chave) + apt_repository (deprecado, removido no ansible-core 2.25).
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: "{{ ansible_facts['lsb']['codename'] }}"
+    components: stable
+    architectures: "{{ ansible_facts['architecture'] }}"
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
     state: present
-    filename: docker
+    install_python_debian: true
 
 - name: Instalar Docker Engine
+  # update_cache aqui garante o índice atualizado após o repositório acima
+  # ser adicionado/alterado, sem precisar de uma tarefa condicional separada.
   ansible.builtin.apt:
     name: [docker-ce, docker-ce-cli, containerd.io, docker-compose-plugin]
     state: present

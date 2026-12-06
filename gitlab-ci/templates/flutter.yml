@@ -1,3 +1,4 @@
+---
 # Template de pipeline para frontend-flutter.
 # Build final depende da decisão Web/Mobile (ver docs/checklist-decisoes-desafio.md);
 # este template cobre validate/test/analyze, comuns a ambos os casos.

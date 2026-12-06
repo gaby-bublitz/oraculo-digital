@@ -1,3 +1,4 @@
+---
 # Merge Gate fail-closed.
 #
 # A maior parte da trava fica em recursos NATIVOS do GitLab (disponíveis no

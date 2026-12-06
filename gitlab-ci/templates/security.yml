@@ -1,3 +1,4 @@
+---
 # Jobs de segurança reutilizáveis — Trivy filesystem/image e detecção de
 # segredos. Nenhum job aqui oculta vulnerabilidade para forçar pipeline
 # verde: falha real sempre quebra o stage "security".

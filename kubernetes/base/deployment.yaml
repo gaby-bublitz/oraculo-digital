@@ -1,3 +1,4 @@
+---
 # Deployment genérico e reutilizável — cada repositório de aplicação
 # (backend-java, backend-csharp, frontend-flutter) usa este base como
 # referência/kustomize remote base e sobrescreve name, image, port e env
@@ -21,7 +22,8 @@ spec:
     spec:
       containers:
         - name: app
-          image: PLACEHOLDER_IMAGE # substituído via `images:` no kustomization do overlay, por digest imutável
+          # Substituído via `images:` no kustomization do overlay, por digest imutável.
+          image: PLACEHOLDER_IMAGE
           ports:
             - containerPort: 8080
           resources:

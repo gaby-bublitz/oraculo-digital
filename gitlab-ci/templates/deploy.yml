@@ -1,3 +1,4 @@
+---
 # Publish, deploy por digest imutável e smoke test. Credenciais AWS vêm
 # sempre de OIDC (id_tokens), nunca de access keys fixas em variáveis de CI.
 
@@ -6,7 +7,8 @@
     AWS_ID_TOKEN:
       aud: https://gitlab.com
   before_script:
-    - export AWS_ROLE_ARN="$AWS_CI_ROLE_ARN" # definido por ambiente (hml/main) nas CI/CD variables do projeto
+    # AWS_CI_ROLE_ARN é definido por ambiente (hml/main) nas CI/CD variables do projeto.
+    - export AWS_ROLE_ARN="$AWS_CI_ROLE_ARN"
     - export AWS_WEB_IDENTITY_TOKEN_FILE="$(pwd)/aws-oidc-token"
     - echo "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
 
@@ -19,7 +21,12 @@ publish:
     - aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
     - docker build -t "$ECR_REGISTRY/$APP_NAME:$CI_COMMIT_SHORT_SHA" .
     - docker push "$ECR_REGISTRY/$APP_NAME:$CI_COMMIT_SHORT_SHA"
-    - IMAGE_DIGEST=$(aws ecr describe-images --repository-name "$APP_NAME" --image-ids imageTag="$CI_COMMIT_SHORT_SHA" --query 'imageDetails[0].imageDigest' --output text --region "$AWS_REGION")
+    - >-
+      IMAGE_DIGEST=$(aws ecr describe-images
+      --repository-name "$APP_NAME"
+      --image-ids imageTag="$CI_COMMIT_SHORT_SHA"
+      --query 'imageDetails[0].imageDigest' --output text
+      --region "$AWS_REGION")
     - echo "IMAGE_DIGEST=$IMAGE_DIGEST" > image-digest.env
   artifacts:
     reports:
@@ -54,8 +61,9 @@ deploy_prd:
     - kubectl set image deployment/app app="$ECR_REGISTRY/$APP_NAME@$IMAGE_DIGEST_APPROVED" -n prd --record
     - kubectl rollout status deployment/app -n prd --timeout=120s
   rules:
+    # Promoção para PRD sempre mediante autorização (job manual).
     - if: '$CI_COMMIT_BRANCH == "main"'
-      when: manual # promoção para PRD sempre mediante autorização
+      when: manual
 
 smoke_test:
   stage: smoke-test

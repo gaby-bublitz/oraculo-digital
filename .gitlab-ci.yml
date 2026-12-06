@@ -1,3 +1,4 @@
+---
 # Pipeline do próprio devops-infra: só validação estática. Nunca faz
 # `terraform apply`/`destroy` nem instala nada em ambiente real — isso
 # exige autorização explícita e é feito fora desta pipeline.
@@ -20,17 +21,23 @@ kustomize_build:
     - kubectl kustomize kubernetes/overlays/hml
     - kubectl kustomize kubernetes/overlays/prd
 
-ansible_syntax:
+ansible_lint:
   stage: validate
   image: python:3.12-slim
   script:
-    - pip install --no-cache-dir ansible ansible-lint
-    - cd ansible
-    - ansible-lint playbooks/*.yml
+    # Versões alinhadas com requirements-dev.txt (validadas localmente).
+    - pip install --no-cache-dir -r requirements-dev.txt
+    - ansible-playbook --syntax-check -i ansible/inventories/hml/hosts.yml ansible/playbooks/site.yml
+    - ansible-playbook --syntax-check -i ansible/inventories/hml/hosts.yml ansible/playbooks/preflight.yml
+    - ansible-playbook --syntax-check -i ansible/inventories/prd/hosts.yml ansible/playbooks/site.yml
+    - ansible-playbook --syntax-check -i ansible/inventories/prd/hosts.yml ansible/playbooks/preflight.yml
+    - ansible-lint
 
 yaml_lint:
   stage: validate
   image: python:3.12-slim
   script:
-    - pip install --no-cache-dir yamllint
-    - yamllint -d relaxed .
+    - pip install --no-cache-dir -r requirements-dev.txt
+    # Usa a configuração do projeto (.yamllint) — nenhuma regra desligada
+    # via flag de linha de comando.
+    - yamllint .

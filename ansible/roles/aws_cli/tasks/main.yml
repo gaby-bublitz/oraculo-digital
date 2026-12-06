@@ -26,7 +26,10 @@
   when: aws_cli_check.rc != 0
 
 - name: Instalar AWS CLI v2
+  # Idempotência real: `creates` faz o módulo pular a tarefa se o binário já existir.
   ansible.builtin.command: /tmp/aws/install
+  args:
+    creates: /usr/local/bin/aws
   when: aws_cli_check.rc != 0
 
 - name: Remover arquivos temporários de instalação

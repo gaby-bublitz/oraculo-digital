@@ -7,9 +7,9 @@
   become: true
   gather_facts: true
   roles:
-    - preflight-checks
+    - preflight_checks
     - docker
-    - aws-cli
+    - aws_cli
     - kubectl
     - helm
-    - gitlab-runner
+    - gitlab_runner

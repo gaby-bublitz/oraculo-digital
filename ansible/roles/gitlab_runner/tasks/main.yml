@@ -3,13 +3,26 @@
 # runner (gitlab-runner register) exige um token do GitLab e não é feito
 # automaticamente aqui — é uma ação que lida com segredo e deve ser executada
 # manualmente ou via variável protegida, com autorização explícita.
+#
+# Repositório apt no formato deb822 (ansible.builtin.apt_repository está
+# depreciado e será removido no ansible-core 2.25): deb822_repository baixa
+# e valida a chave GPG oficial (signed_by por URL HTTPS) e escreve o próprio
+# .sources — sem curl|bash em shell e sem pipeline inseguro.
 
-- name: Adicionar repositório oficial do GitLab Runner
-  ansible.builtin.shell:
-    cmd: curl -L "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh" | bash
-    creates: /etc/apt/sources.list.d/runner_gitlab-runner.list
+- name: Adicionar repositório apt do GitLab Runner (formato deb822)
+  ansible.builtin.deb822_repository:
+    name: gitlab_runner
+    types: deb
+    uris: https://packages.gitlab.com/runner/gitlab-runner/ubuntu/
+    suites: "{{ ansible_facts['lsb']['codename'] }}"
+    components: main
+    signed_by: https://packages.gitlab.com/gpg.key
+    state: present
+    install_python_debian: true
 
 - name: Instalar GitLab Runner
+  # update_cache aqui garante o índice atualizado após o repositório acima
+  # ser adicionado/alterado, sem precisar de uma tarefa condicional separada.
   ansible.builtin.apt:
     name: gitlab-runner
     state: present

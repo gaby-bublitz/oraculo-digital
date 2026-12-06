@@ -21,7 +21,7 @@ terraform plan -var-file=terraform.tfvars   # revisar sempre antes de qualquer a
 
 ## Ansible
 
-`ansible/roles/` contém roles idempotentes para preparar runners/VMs (Docker, AWS CLI, kubectl, Helm, GitLab Runner) e um role de `preflight-checks` para validar conectividade/pré-requisitos sem alterar nada. Nenhum playbook é executado nesta fase sem autorização.
+`ansible/roles/` contém roles idempotentes para preparar runners/VMs (`docker`, `aws_cli`, `kubectl`, `helm`, `gitlab_runner`) e um role `preflight_checks` para validar conectividade/pré-requisitos sem alterar nada. Nenhum playbook é executado nesta fase sem autorização.
 
 ```bash
 cd ansible

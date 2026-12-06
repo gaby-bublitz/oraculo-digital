@@ -1,8 +1,8 @@
 ---
-# Playbook somente leitura: roda só o preflight-checks, sem alterar nada.
+# Playbook somente leitura: roda só o preflight_checks, sem alterar nada.
 - name: Verificar pré-requisitos e conectividade
   hosts: gitlab_runners
   become: true
   gather_facts: true
   roles:
-    - preflight-checks
+    - preflight_checks
