@@ -9,14 +9,14 @@
 
 validate_java:
   stage: validate
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.10.2-eclipse-temurin-21
   <<: *java_cache
   script:
     - mvn -B -Dmaven.repo.local=.m2/repository validate
 
 test_java:
   stage: test
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.10.2-eclipse-temurin-21
   <<: *java_cache
   script:
     - mvn -B -Dmaven.repo.local=.m2/repository test
@@ -27,7 +27,7 @@ test_java:
 
 build_java:
   stage: build
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.10.2-eclipse-temurin-21
   <<: *java_cache
   script:
     - mvn -B -Dmaven.repo.local=.m2/repository package -DskipTests

@@ -1,6 +1,8 @@
 # Comandos para publicar os 5 repositórios no GitLab
 
-**Não executar sem autorização explícita** (CLAUDE.md classifica criação/push inicial de repositório remoto como ação que exige autorização). Isto é documentação dos comandos, não um script automático.
+**Não executar sem autorização explícita** (criação/push inicial de repositório remoto exige autorização da dupla DevOps — ver [restricoes-fase-atual.md](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/restricoes-fase-atual.md)). Isto é documentação dos comandos, não um script automático.
+
+Nota: os 5 repositórios do grupo já foram publicados em [devs2blu-hackathon-grupo-02](https://gitlab.com/devs2blu-hackathon-grupo-02). Este documento fica como referência para recriar o fluxo (ex.: em caso de necessidade de recuperação) — não precisa ser executado novamente em uso normal.
 
 Pré-requisitos antes de rodar qualquer coisa abaixo:
 - Os 5 projetos (`backend-java`, `backend-csharp`, `frontend-flutter`, `devops-infra`, `docs`) já criados, vazios, no grupo [devs2blu-hackathon-grupo-02](https://gitlab.com/devs2blu-hackathon-grupo-02) (via UI do GitLab ou `glab repo create`).

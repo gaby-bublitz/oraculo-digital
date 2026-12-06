@@ -13,12 +13,12 @@ Checklist geral (acessos, fluxo de branches, GitLab): ver o repositório `docs` 
 
 ```bash
 terraform fmt -check -recursive terraform/
-cd terraform/environments/core && terraform init -backend=false && terraform validate
+cd terraform/environments/core && terraform init -backend=false -input=false && terraform validate
 kubectl kustomize kubernetes/overlays/hml
 kubectl kustomize kubernetes/overlays/prd
 ansible-lint ansible/playbooks/*.yml   # se ansible-lint estiver instalado
 ```
 
-## O que exige autorização explícita (ver CLAUDE.md na raiz do workspace)
+## O que exige autorização explícita
 
-`terraform apply`/`destroy`, qualquer alteração de IAM/OIDC/Security Groups real, execução de playbooks Ansible que alterem uma máquina, instalação de Prometheus/Grafana em cluster real, qualquer deploy real.
+`terraform apply`/`destroy`, qualquer alteração de IAM/OIDC/Security Groups real, execução de playbooks Ansible que alterem uma máquina, instalação de Prometheus/Grafana em cluster real, qualquer deploy real — lista completa em [restricoes-fase-atual.md](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/restricoes-fase-atual.md), no repositório `docs`.
