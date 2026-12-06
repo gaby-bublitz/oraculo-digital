@@ -33,6 +33,8 @@ O merge só é liberado quando, simultaneamente:
 
 Nunca ocultar vulnerabilidades ou usar `allow_failure` para forçar uma pipeline verde artificialmente.
 
+**Exceção temporária:** `docs` (repositório só documental, sem `.gitlab-ci.yml`) e os 3 repositórios de aplicação (enquanto a pipeline estiver bloqueada por `workflow: rules: when: never`, por ainda não existir código real) têm "Pipelines must succeed before merging can happen" desligado em Settings > Merge requests > Merge checks — sem isso, nenhum Merge Request nesses repositórios conseguiria ser mesclado, já que nenhum pipeline chega a ser criado. `devops-infra` mantém essa exigência sempre ligada. Ao reativar a pipeline de qualquer um dos 3 repositórios de aplicação, é obrigatório marcar essa opção de novo.
+
 ## Estágios de pipeline (quando a aplicação tiver código real)
 
 `Validate → Test → Build → Security → Code Review → Merge Gate → Publish → Deploy → Smoke Test`
