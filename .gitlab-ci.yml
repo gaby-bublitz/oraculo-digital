@@ -7,7 +7,12 @@ stages:
 
 terraform_fmt_validate:
   stage: validate
-  image: hashicorp/terraform:1.9
+  # entrypoint: [""] é obrigatório: a imagem oficial do Terraform tem
+  # ENTRYPOINT ["terraform"], então sem isso o runner tenta rodar
+  # "terraform sh -c ..." em vez do script (achado rodando a pipeline real).
+  image:
+    name: hashicorp/terraform:1.9
+    entrypoint: [""]
   script:
     - terraform fmt -check -recursive terraform/
     - cd terraform/environments/core
@@ -16,7 +21,9 @@ terraform_fmt_validate:
 
 kustomize_build:
   stage: validate
-  image: bitnami/kubectl:1.30
+  # bitnami/kubectl parou de publicar tags versionadas (só "latest"), achado
+  # rodando a pipeline real — alpine/k8s:1.30.14 é mantido e versionado.
+  image: alpine/k8s:1.30.14
   script:
     - kubectl kustomize kubernetes/overlays/hml
     - kubectl kustomize kubernetes/overlays/prd
@@ -27,10 +34,13 @@ ansible_lint:
   script:
     # Versões alinhadas com requirements-dev.txt (validadas localmente).
     - pip install --no-cache-dir -r requirements-dev.txt
-    - ansible-playbook --syntax-check -i ansible/inventories/hml/hosts.yml ansible/playbooks/site.yml
-    - ansible-playbook --syntax-check -i ansible/inventories/hml/hosts.yml ansible/playbooks/preflight.yml
-    - ansible-playbook --syntax-check -i ansible/inventories/prd/hosts.yml ansible/playbooks/site.yml
-    - ansible-playbook --syntax-check -i ansible/inventories/prd/hosts.yml ansible/playbooks/preflight.yml
+    # cd ansible é obrigatório: é onde está o ansible.cfg (roles_path), sem
+    # isso a resolução de roles falha (achado rodando a pipeline real).
+    - cd ansible
+    - ansible-playbook --syntax-check -i inventories/hml/hosts.yml playbooks/site.yml
+    - ansible-playbook --syntax-check -i inventories/hml/hosts.yml playbooks/preflight.yml
+    - ansible-playbook --syntax-check -i inventories/prd/hosts.yml playbooks/site.yml
+    - ansible-playbook --syntax-check -i inventories/prd/hosts.yml playbooks/preflight.yml
     - ansible-lint
 
 yaml_lint:
