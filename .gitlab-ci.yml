@@ -37,6 +37,11 @@ ansible_lint:
     # cd ansible é obrigatório: é onde está o ansible.cfg (roles_path), sem
     # isso a resolução de roles falha (achado rodando a pipeline real).
     - cd ansible
+    # O diretório de build do runner é "world writable" e o ansible-core
+    # recusa (por segurança) ler um ansible.cfg implícito de lá — achado
+    # rodando a pipeline real. Apontar ANSIBLE_CONFIG explicitamente é a
+    # forma correta de contornar isso, sem afrouxar permissões do diretório.
+    - export ANSIBLE_CONFIG="$(pwd)/ansible.cfg"
     - ansible-playbook --syntax-check -i inventories/hml/hosts.yml playbooks/site.yml
     - ansible-playbook --syntax-check -i inventories/hml/hosts.yml playbooks/preflight.yml
     - ansible-playbook --syntax-check -i inventories/prd/hosts.yml playbooks/site.yml
