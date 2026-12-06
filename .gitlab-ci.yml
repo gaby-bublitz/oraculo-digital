@@ -1,0 +1,17 @@
+include:
+  - project: "devs2blu-hackathon-grupo-02/devops-infra"
+    ref: hml
+    file:
+      - "/gitlab-ci/templates/stages.yml"
+      - "/gitlab-ci/templates/security.yml"
+      - "/gitlab-ci/templates/merge-gate.yml"
+      - "/gitlab-ci/templates/deploy.yml"
+      - "/gitlab-ci/templates/flutter.yml"
+
+variables:
+  APP_NAME: "frontend-flutter"
+  FLUTTER_TARGET: "web" # ou "mobile" — decidir conforme docs/checklist-decisoes-desafio.md
+  AWS_REGION: "us-east-1"
+  ECR_REGISTRY: ""
+  EKS_CLUSTER_NAME: ""
+  APP_HEALTH_URL: ""
