@@ -1,10 +1,49 @@
-# backend-csharp (placeholder)
+# backend-csharp
 
-Repositório futuro da equipe C# (Pedro Henrique Demmer) — ASP.NET Core.
+Repositório do backend C# do Grupo 02 (Hackathon SENAC).
 
-Este placeholder existe apenas para reservar a estrutura local da preparação do hackathon. Nenhum código de negócio foi criado aqui — isso é responsabilidade da equipe C#, após o desafio ser apresentado.
+## Objetivo
 
-Quando o repositório real for criado no GitLab:
-- Usar o pipeline de referência em [../devops-infra/gitlab-ci/templates/gitlab-ci-csharp.yml](../devops-infra/gitlab-ci/templates/gitlab-ci-csharp.yml).
-- Seguir a estratégia de branches descrita em [../CLAUDE.md](../CLAUDE.md).
-- Versão de .NET/ASP.NET Core a decidir — ver [../docs/checklist-decisoes-desafio.md](../docs/checklist-decisoes-desafio.md).
+Serviço de backend em ASP.NET Core. O problema de negócio ainda não foi apresentado: este repositório ainda não contém entidades, contratos de API ou regras de negócio — apenas a estrutura de preparação (pipeline de CI/CD e documentação).
+
+## Equipe responsável
+
+Pedro Henrique Demmer.
+
+## Stack prevista
+
+.NET / ASP.NET Core — versão LTS a definir assim que o desafio for conhecido. Ver [checklist de decisões](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/checklist-decisoes-desafio.md).
+
+## Clonar o repositório
+
+```bash
+git clone git@gitlab.com:devs2blu-hackathon-grupo-02/backend-csharp.git
+```
+
+## Branches e fluxo de Merge Request
+
+`hml` (homologação) e `main` (produção) são as únicas branches permanentes, ambas protegidas — sem push direto, sem force push.
+
+```bash
+git checkout hml
+git pull
+git checkout -b feature/nome-da-mudanca
+# ... commits ...
+git push -u origin feature/nome-da-mudanca
+```
+
+Em seguida, abrir um Merge Request para `hml` na UI do GitLab. Depois de validado em homologação, um segundo MR promove `hml` para `main`. Detalhes completos (tipos de branch, Merge Gate, critérios de aprovação) em [estrategia-git.md](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/estrategia-git.md), no repositório `docs`.
+
+## Documentação compartilhada
+
+Arquitetura, onboarding, gestão de acessos e restrições da fase atual ficam no repositório [docs](https://gitlab.com/devs2blu-hackathon-grupo-02/docs).
+
+## Pipeline de CI/CD
+
+O `.gitlab-ci.yml` já inclui os templates reutilizáveis de [devops-infra/gitlab-ci/templates/](https://gitlab.com/devs2blu-hackathon-grupo-02/devops-infra/-/tree/hml/gitlab-ci/templates) (`stages`, `security`, `merge-gate`, `deploy`, `csharp`), mas a pipeline está **intencionalmente bloqueada** (`workflow: rules: when: never`) enquanto não há código de aplicação real — isso evita execuções sobre um repositório vazio.
+
+Para reativar a pipeline quando o código real existir: remover o bloco `workflow` no topo do `.gitlab-ci.yml`. Os templates incluídos já estão prontos e não exigem nenhuma outra mudança.
+
+## Status atual
+
+Aguardando a apresentação oficial do desafio. Nenhuma decisão de negócio, versão de dependência ou contrato de API deve ser antecipada — ver [checklist de decisões](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/checklist-decisoes-desafio.md).

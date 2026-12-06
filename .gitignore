@@ -7,3 +7,8 @@ obj/
 appsettings.*.local.json
 .env
 .DS_Store
+
+# Notas de ferramentas de IA usadas localmente por quem edita este repositório
+# — não fazem parte da documentação do time e nunca devem ser publicadas.
+CLAUDE.md
+CLAUDE.local.md
