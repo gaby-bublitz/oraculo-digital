@@ -44,6 +44,8 @@ O `.gitlab-ci.yml` já inclui os templates reutilizáveis de [devops-infra/gitla
 
 Para reativar a pipeline quando o código real existir: remover o bloco `workflow` no topo do `.gitlab-ci.yml`. Os templates incluídos já estão prontos e não exigem nenhuma outra mudança (ajustar apenas a variável `FLUTTER_TARGET` conforme a decisão Web/Mobile).
 
+**Importante:** enquanto a pipeline está bloqueada, o projeto permite Merge Request sem pipeline (`allow_merge_on_skipped_pipeline` habilitado nas configurações do GitLab) — exceção temporária, só para este período sem código de aplicação. Ao reativar a pipeline acima, é **obrigatório** também desligar essa opção em Settings > Merge requests > Merge checks (desmarcar "Pipelines must succeed before merging can happen" e marcar de novo para desmarcar o sub-item "Skipped pipelines are considered successful"), restaurando o Merge Gate obrigatório.
+
 ## Status atual
 
 Aguardando a apresentação oficial do desafio. Nenhuma decisão de negócio, plataforma-alvo ou versão de dependência deve ser antecipada — ver [checklist de decisões](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/checklist-decisoes-desafio.md).
