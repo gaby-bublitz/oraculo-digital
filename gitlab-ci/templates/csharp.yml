@@ -1,0 +1,35 @@
+# Template de pipeline para backend-csharp (ASP.NET Core / dotnet).
+validate_csharp:
+  stage: validate
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - dotnet restore
+
+test_csharp:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - dotnet test --logger "junit;LogFilePath=test-results/{assembly}.xml"
+  artifacts:
+    when: always
+    reports:
+      junit: "**/test-results/*.xml"
+
+build_csharp:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:8.0
+  script:
+    - dotnet publish -c Release -o publish
+  artifacts:
+    paths:
+      - publish/
+    expire_in: 7 days
+
+trivy_fs:
+  extends: .trivy_fs
+
+trivy_image:
+  extends: .trivy_image
+  needs: ["build_csharp"]
+  variables:
+    IMAGE_REF: "$CI_PROJECT_PATH_SLUG:$CI_COMMIT_SHORT_SHA"

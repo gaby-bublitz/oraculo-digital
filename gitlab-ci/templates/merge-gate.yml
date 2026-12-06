@@ -1,0 +1,24 @@
+# Merge Gate fail-closed.
+#
+# A maior parte da trava fica em recursos NATIVOS do GitLab (disponíveis no
+# plano Free), configurados no projeto em Settings > Merge requests > Merge checks:
+#   - "Pipelines must succeed" habilitado.
+#   - "All threads must be resolved" habilitado.
+#   - Branches `hml` e `main` protegidas, sem push direto/force push.
+#
+# Este job complementa isso: confirma, dentro da própria pipeline, que os
+# relatórios de segurança obrigatórios foram gerados e que nenhum deles
+# falhou. Se algo estiver ausente, falha (fail-closed) — nunca assume sucesso.
+merge_gate:
+  stage: merge-gate
+  image: alpine:3.20
+  needs:
+    - job: trivy_fs
+      optional: false
+    - job: trivy_image
+      optional: true
+  script:
+    - test -f trivy-fs-report.json || (echo "Relatório Trivy FS ausente — merge bloqueado" && exit 1)
+    - echo "Merge gate OK — relatórios obrigatórios presentes."
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

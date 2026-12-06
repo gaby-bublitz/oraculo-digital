@@ -1,0 +1,23 @@
+---
+- name: Verificar se o Helm já está instalado
+  ansible.builtin.command: helm version --short
+  register: helm_check
+  changed_when: false
+  failed_when: false
+
+- name: Baixar script oficial de instalação do Helm
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+    dest: /tmp/get-helm-3.sh
+    mode: "0755"
+  when: helm_check.rc != 0
+
+- name: Executar instalador do Helm
+  ansible.builtin.command: /tmp/get-helm-3.sh
+  when: helm_check.rc != 0
+
+- name: Remover script de instalação
+  ansible.builtin.file:
+    path: /tmp/get-helm-3.sh
+    state: absent
+  when: helm_check.rc != 0

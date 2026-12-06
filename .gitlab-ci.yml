@@ -1,0 +1,36 @@
+# Pipeline do próprio devops-infra: só validação estática. Nunca faz
+# `terraform apply`/`destroy` nem instala nada em ambiente real — isso
+# exige autorização explícita e é feito fora desta pipeline.
+stages:
+  - validate
+
+terraform_fmt_validate:
+  stage: validate
+  image: hashicorp/terraform:1.9
+  script:
+    - terraform fmt -check -recursive terraform/
+    - cd terraform/environments/core
+    - terraform init -backend=false -input=false
+    - terraform validate
+
+kustomize_build:
+  stage: validate
+  image: bitnami/kubectl:1.30
+  script:
+    - kubectl kustomize kubernetes/overlays/hml
+    - kubectl kustomize kubernetes/overlays/prd
+
+ansible_syntax:
+  stage: validate
+  image: python:3.12-slim
+  script:
+    - pip install --no-cache-dir ansible ansible-lint
+    - cd ansible
+    - ansible-lint playbooks/*.yml
+
+yaml_lint:
+  stage: validate
+  image: python:3.12-slim
+  script:
+    - pip install --no-cache-dir yamllint
+    - yamllint -d relaxed .

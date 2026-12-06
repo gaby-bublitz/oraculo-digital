@@ -1,0 +1,43 @@
+# values.yaml de exemplo para o chart grafana/grafana.
+# Instalação opcional. Nenhuma credencial real aqui — adminPassword deve
+# vir de um secret do Kubernetes, nunca em texto puro neste arquivo.
+#
+# helm repo add grafana https://grafana.github.io/helm-charts
+# helm install grafana grafana/grafana -f values.yaml -n observability --create-namespace
+
+admin:
+  existingSecret: "grafana-admin-credentials" # criar o secret separadamente, nunca commitar a senha
+  userKey: admin-user
+  passwordKey: admin-password
+
+persistence:
+  enabled: false # cluster compartilhado/temporário — habilitar só se precisar manter dashboards entre reinícios
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        url: http://prometheus-kube-prometheus-prometheus.observability.svc:9090
+        access: proxy
+        isDefault: true
+
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: ""
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards/default

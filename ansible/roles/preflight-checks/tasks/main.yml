@@ -1,0 +1,34 @@
+---
+# Role somente leitura: não altera nada na máquina, só verifica pré-requisitos
+# e conectividade antes de qualquer outro role ser executado.
+
+- name: Verificar sistema operacional suportado
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == "Ubuntu"
+    fail_msg: "Este conjunto de playbooks foi preparado para Ubuntu. SO detectado: {{ ansible_facts['distribution'] }}"
+    success_msg: "SO suportado: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+
+- name: Verificar espaço livre em disco na partição raiz
+  ansible.builtin.set_fact:
+    root_free_gb: "{{ (ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | first).size_available / (1024 * 1024 * 1024) }}"
+
+- name: Falhar se espaço livre for insuficiente (< 5 GB)
+  ansible.builtin.assert:
+    that:
+      - root_free_gb | float > 5
+    fail_msg: "Espaço livre insuficiente em /: {{ root_free_gb | round(1) }} GB"
+    success_msg: "Espaço livre em /: {{ root_free_gb | round(1) }} GB"
+
+- name: Verificar conectividade de saída com a internet
+  ansible.builtin.uri:
+    url: https://registry-1.docker.io/v2/
+    status_code: [200, 401]
+    timeout: 5
+  register: internet_check
+  failed_when: false
+
+- name: Avisar se não há conectividade de saída
+  ansible.builtin.debug:
+    msg: "Sem conectividade de saída detectada — necessária para instalar Docker/kubectl/Helm/GitLab Runner."
+  when: internet_check.status is not defined or internet_check.status not in [200, 401]
