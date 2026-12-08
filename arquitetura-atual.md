@@ -40,16 +40,24 @@ flowchart TD
 ## Infraestrutura AWS provisionada
 
 - Região us-east-1.
-- EC2 t3.small.
+- EC2 t3.large: 2 vCPUs e 8 GB de RAM.
+- Ampliação autorizada pelo professor.
 - Infraestrutura gerenciada por Terraform.
 - Terraform State remoto no S3.
 - Kubernetes K3s instalado com Ansible.
 - Namespace oraculo-dev.
-- PostgreSQL 16 com armazenamento persistente.
-- Extensão pgvector.
+- PostgreSQL 16 com extensão pgvector.
+- PostgreSQL com PVC de 10 GiB.
+- Ollama com PVC de 15 GiB.
+- Serviços internos do tipo ClusterIP.
 - Acesso administrativo por AWS Session Manager.
 - Banco sem exposição pública direta.
 - S3 Knowledge privado, criptografado e versionado.
+- Backup PostgreSQL com integridade SHA-256 validada.
+
+A infraestrutura foi validada antes do bloqueio
+de acesso à AWS ocorrido em 08/12/2026.
+A disponibilidade atual precisa ser reconfirmada.
 
 ## Banco de dados
 
@@ -62,19 +70,33 @@ Desenvolvimento local disponível via Docker Compose.
 
 ## Inteligência artificial
 
-Provedor padrão validado localmente:
+Provedor padrão selecionado: Ollama.
 
-- Ollama.
 - BGE-M3: embeddings de 1024 dimensões.
 - Qwen 2.5 3B: geração de respostas.
+- Ollama implantado no Kubernetes K3s.
+- Modelos armazenados em volume persistente.
+- Carregamento de um modelo por vez.
+- Limite de memória do Ollama: 4 GiB.
 
-Provedor alternativo preparado:
+### Evidências de inferência na AWS
+
+- BGE-M3: embedding válido em aproximadamente 4,52 segundos.
+- Qwen 2.5: resposta estruturada em aproximadamente 20,2 segundos.
+- Nenhum reinício do pod observado durante a validação.
+- Consumo simultâneo de todos os serviços ainda não validado.
+
+### Provedor alternativo
 
 - Amazon Bedrock.
 - Titan Text Embeddings V2.
 - Amazon Nova Lite.
-- Validação simulada concluída.
-- Inferência real pendente de autorização.
+- Implementação e testes com mocks concluídos.
+- Inferência real bloqueada por restrição IAM.
+- Alternativa disponível mediante autorização institucional.
+
+Embeddings de modelos diferentes não devem ser
+misturados. A troca de modelo exige reindexação.
 
 ## Segurança
 
@@ -88,9 +110,58 @@ Provedor alternativo preparado:
 
 ## Situação da integração
 
-- Infraestrutura AWS provisionada e validada.
-- Motor RAG validado localmente e com PostgreSQL AWS.
-- 73 testes automatizados aprovados.
-- Integração real com Java e C# pendente.
-- Deployment completo no K3s pendente.
-- Permissões IAM e capacidade EC2 em avaliação.
+### Validado anteriormente na AWS
+
+- Infraestrutura Terraform e Kubernetes K3s.
+- PostgreSQL 16 e pgvector.
+- Armazenamento S3.
+- Ollama e inferência real dos dois modelos.
+
+### Concluído localmente e versionado
+
+- Motor Python RAG.
+- Recuperação semântica com evidências autorizadas.
+- Respostas estruturadas e tratamento de conflitos.
+- Integração de consulta e ingestão preparada.
+- 75 testes automatizados aprovados.
+- CI/CD GitLab com relatório JUnit.
+- Build Docker e smoke test local.
+- Manifesto Kubernetes do RAG.
+- Scripts de Secrets, exportação e deployment.
+- Imagem compactada de aproximadamente 96 MB.
+- Integridade SHA-256 da imagem validada.
+
+### Pendências
+
+- Restabelecer acesso autorizado à AWS.
+- Confirmar disponibilidade da infraestrutura existente.
+- Conferir configuração Terraform do tipo da EC2.
+- Transferir a imagem Docker para a EC2.
+- Configurar Secrets reais.
+- Validar scripts no Kubernetes.
+- Implantar o Python RAG.
+- Validar health, readiness e integração real.
+- Integrar Java, C#, Flutter e S3.
+- Validar capacidade com todos os serviços ativos.
+
+Consulta e ingestão permanecem desabilitadas
+até a validação integrada e configuração dos tokens.
+
+## Rastreabilidade
+
+| Repositório | Merge na hml | Entrega |
+|---|---|---|
+| devops-infra | a8eb15b | Infraestrutura compartilhada |
+| devops-infra | cb0e2ab | Ollama no K3s |
+| devops-infra | 0b9d1bf | Manifesto do RAG |
+| devops-infra | e0398be | Scripts de deployment |
+| rag-service | 97d0675 | Motor RAG |
+| rag-service | a289dd6 | Integração segura |
+| rag-service | f8c4826 | Bedrock e provedores |
+| rag-service | 74531c9 | CI/CD e testes |
+| backend-java | 2513baa | Estrutura Java revisada |
+| docs | 8b1a92b | Requisitos e contratos |
+
+A imagem Docker preparada para implantação corresponde
+ao commit f8c4826. O merge posterior 74531c9
+alterou somente testes e pipeline.

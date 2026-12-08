@@ -1,17 +1,53 @@
 # Restrições ativas nesta fase
 
-> Atualização de 08/12/2026: As restrições específicas da fase anterior ao desafio devem ser reavaliadas conforme o projeto atual. Permanecem vigentes as exigências de autorização, segurança, isolamento e controle de custos da AWS.
+> Atualização de 08/12/2026: fase de implementação
+> do Oráculo Digital para a Nuvme.
 
-O problema de negócio ainda não foi apresentado. Até lá, valem as restrições abaixo em todos os 5 repositórios do grupo [devs2blu-hackathon-grupo-02](https://gitlab.com/devs2blu-hackathon-grupo-02).
+O desafio de negócio foi apresentado e a equipe iniciou
+a implementação do MVP.
+
+As regras deste documento aplicam-se a todos os
+repositórios do grupo devs2blu-hackathon-grupo-02.
 
 ## Em vigor
 
-- Sem implementação de funcionalidades de negócio, entidades ou contratos de API definitivos.
-- Sem provisionamento real de infraestrutura AWS (`terraform plan` é ok para validar sintaxe; `apply`/`destroy` não).
-- Sem microsserviços, mensageria, API Gateway ou service mesh sem necessidade comprovada pelo desafio.
-- Sem instalar ferramentas ou rodar playbooks Ansible que alterem uma máquina, sem autorização explícita.
-- A conta AWS é da SENAC, compartilhada entre grupos: nunca presumir permissões/recursos disponíveis, nunca tocar em recursos de outros grupos.
-- Sem criar bancos ou buckets antecipadamente.
+- Priorizar funcionalidades necessárias ao MVP.
+- Utilizar somente documentos e dados fictícios.
+- Não comprometer autenticação ou autorização.
+- Não adicionar serviços sem necessidade comprovada.
+- Não provisionar recursos AWS sem autorização.
+- Não alterar recursos de outros grupos.
+- Não contornar restrições IAM ou SCP.
+- Não expor bancos ou serviços internos publicamente.
+- Não versionar credenciais, tokens ou Terraform State.
+- Controlar custos da infraestrutura compartilhada.
+- Preservar o fluxo de Merge Requests para hml e main.
+- Manter consulta e ingestão RAG desabilitadas até
+  validação das integrações e dos tokens.
+
+## Impedimento de acesso à AWS
+
+Em 08/12/2026, após a validação da infraestrutura,
+foram identificados os seguintes erros:
+
+- Explicit Deny para ec2:DescribeInstances no console.
+- InvalidClientTokenId na autenticação AWS STS.
+- AuthFailure na consulta EC2 pela AWS CLI.
+
+As credenciais locais e a configuração do perfil
+foram verificadas, mas a autenticação permaneceu
+indisponível.
+
+A causa administrativa ainda precisa ser confirmada.
+
+Até a regularização:
+
+- Não executar Terraform apply ou destroy.
+- Não alterar IAM, credenciais ou Security Groups.
+- Não tentar contornar as restrições.
+- Manter desenvolvimento e validações locais.
+- Preservar os artefatos e evidências existentes.
+- Confirmar custos e estado dos recursos com o professor.
 
 ## O que pode ser feito sem pedir autorização
 
