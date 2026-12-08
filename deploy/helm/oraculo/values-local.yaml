@@ -1,0 +1,47 @@
+---
+# Ambiente exclusivamente local - Kind.
+
+imageRegistry: "localhost"
+appEnv: "local"
+
+components:
+  api-java:
+    enabled: false
+    tag: "2513baa-security"
+
+  api-csharp:
+    enabled: false
+
+  app-flutter:
+    enabled: false
+
+  rag-service:
+    enabled: false
+    image: oraculo/rag-service
+    tag: "74531c9-security"
+    port: 8000
+    replicas: 1
+    healthPath: /health
+    readyPath: /ready
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+
+postgres:
+  enabled: true
+  initEnabled: true
+  image: pgvector/pgvector
+  tag: pg16
+  storage: 5Gi
+  storageClassName: standard
+  port: 5432
+  database: oraculo_digital
+  username: postgres
+
+ingress:
+  enabled: false
+  className: traefik
+  host: ""
