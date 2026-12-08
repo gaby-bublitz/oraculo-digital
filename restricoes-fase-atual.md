@@ -1,5 +1,7 @@
 # Restrições ativas nesta fase
 
+> Atualização de 08/12/2026: As restrições específicas da fase anterior ao desafio devem ser reavaliadas conforme o projeto atual. Permanecem vigentes as exigências de autorização, segurança, isolamento e controle de custos da AWS.
+
 O problema de negócio ainda não foi apresentado. Até lá, valem as restrições abaixo em todos os 5 repositórios do grupo [devs2blu-hackathon-grupo-02](https://gitlab.com/devs2blu-hackathon-grupo-02).
 
 ## Em vigor
