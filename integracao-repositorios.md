@@ -1,41 +1,154 @@
 # Integração entre os repositórios
 
-Grupo GitLab: [devs2blu-hackathon-grupo-02](https://gitlab.com/devs2blu-hackathon-grupo-02)
+Projeto: Oráculo Digital — Nuvme
+Equipe: Deployers — Grupo 02
+Atualização: 08/12/2026
 
-| Repositório | Depende de | Fornece |
+## Repositórios
+
+| Repositório | Responsabilidade | Dependências |
 |---|---|---|
-| [devops-infra](https://gitlab.com/devs2blu-hackathon-grupo-02/devops-infra) | nada (base) | Terraform (VPC/EKS/ECR/IAM-OIDC/ALB, único cluster compartilhado em `environments/core`), templates GitLab CI (`gitlab-ci/templates/`), base Kubernetes/Kustomize (`kubernetes/base`, `kubernetes/overlays`), observabilidade |
-| [backend-java](https://gitlab.com/devs2blu-hackathon-grupo-02/backend-java) | `devops-infra` (CI templates, saídas Terraform) | imagem/deploy do serviço Java |
-| [backend-csharp](https://gitlab.com/devs2blu-hackathon-grupo-02/backend-csharp) | `devops-infra` (CI templates, saídas Terraform) | imagem/deploy do serviço C# |
-| [frontend-flutter](https://gitlab.com/devs2blu-hackathon-grupo-02/frontend-flutter) | `devops-infra` (CI templates, saídas Terraform, se Web) | imagem/deploy do frontend (se Web) |
-| [docs](https://gitlab.com/devs2blu-hackathon-grupo-02/docs) | nada | documentação lida por todos os outros repositórios |
+| devops-infra | Infraestrutura e automação | AWS e GitLab |
+| backend-java | Autenticação e conhecimento | PostgreSQL, S3 e RAG |
+| backend-csharp | Chat | Java e RAG |
+| frontend-flutter | Interface | Java e C# |
+| rag-service | Motor RAG | Java, PostgreSQL, Ollama e S3 |
+| docs | Documentação e contratos | Todos os componentes |
 
-## Como cada app consome o devops-infra
+## Infraestrutura adotada
 
-Cada `.gitlab-ci.yml` de app faz `include:` dos templates de `devops-infra/gitlab-ci/templates/` via referência de projeto GitLab:
+- AWS us-east-1.
+- EC2 t3.large com 8 GB de RAM.
+- Kubernetes K3s.
+- Namespace oraculo-dev.
+- PostgreSQL 16 com pgvector.
+- Ollama com armazenamento persistente.
+- Amazon S3 privado e versionado.
+- Acesso administrativo por AWS Session Manager.
 
-```yaml
-include:
-  - project: "devs2blu-hackathon-grupo-02/devops-infra"
-    ref: hml
-    file:
-      - "/gitlab-ci/templates/stages.yml"
-      - "/gitlab-ci/templates/security.yml"
-      - "/gitlab-ci/templates/merge-gate.yml"
-      - "/gitlab-ci/templates/deploy.yml"
-      - "/gitlab-ci/templates/<stack>.yml"
-```
+Os templates EKS, ECR, OIDC e Kustomize permanecem
+como referência técnica, sem provisionamento adicional.
 
-As variáveis `ECR_REGISTRY`, `EKS_CLUSTER_NAME` e as roles OIDC (`AWS_CI_ROLE_ARN`) vêm das saídas do Terraform em `devops-infra/terraform/environments/core` e são configuradas manualmente como CI/CD variables em cada projeto de app — nunca commitadas.
+## Comunicação entre serviços
 
-Nos 3 repositórios de aplicação, a pipeline está atualmente bloqueada (`workflow: rules: when: never`) até que exista código de aplicação real — ver a seção "Pipeline de CI/CD" do `README.md` de cada um.
+| Origem | Destino | Finalidade |
+|---|---|---|
+| Flutter | Java | Autenticação e conhecimento |
+| Flutter | C# | Chat |
+| Java | RAG | Ingestão de documentos |
+| RAG | Java | Validação de permissões |
+| C# | RAG | Consulta semântica |
+| RAG | PostgreSQL | Embeddings e ingestão |
+| RAG | Ollama | Embeddings e geração |
+| Java e RAG | S3 | Documentos |
 
-## Comunicação entre Java e C#
+A comunicação representa a arquitetura proposta.
+A integração real permanece pendente.
 
-Ainda não definida — depende do desafio (ver `checklist-decisoes-desafio.md`). Quando decidida, documentar aqui o contrato REST/OpenAPI entre os dois backends.
+## Endpoints internos do RAG
 
-## Fluxo de dependência de deploy
+| Método | Endpoint | Finalidade |
+|---|---|---|
+| GET | /health | Disponibilidade da aplicação |
+| GET | /ready | Disponibilidade do banco |
+| POST | /internal/rag/ingest | Ingestão |
+| POST | /internal/rag/query | Consulta semântica |
 
-1. `devops-infra` provisiona VPC/EKS/ECR (quando autorizado).
-2. Cada app publica sua imagem no ECR correspondente e faz deploy no mesmo cluster EKS, cada um no seu próprio Deployment/Service dentro dos namespaces `hml`/`prd` (ver `devops-infra/kubernetes/`).
-3. Nenhum app deve alterar os manifests de outro app nem os módulos Terraform compartilhados sem coordenação com a dupla DevOps.
+## Segurança e Secrets
+
+| Variável | Finalidade |
+|---|---|
+| JAVA_RAG_TOKEN | Java para RAG |
+| RAG_JAVA_TOKEN | RAG para Java |
+| CSHARP_RAG_TOKEN | C# para RAG |
+| APP_RAG_PASSWORD | Credencial PostgreSQL |
+
+Secrets previstos no namespace oraculo-dev:
+
+- postgres-credentials
+- rag-service-tokens
+
+A comunicação interna utiliza tokens de serviço
+e JWT do usuário conforme os contratos.
+
+Nenhuma credencial real deve ser versionada.
+
+Consulta e ingestão permanecem desabilitadas
+até a validação integrada.
+
+## CI/CD
+
+### DevOps Infra
+
+- Pipeline de validação da infraestrutura.
+- Manifestos Kubernetes versionados.
+- Scripts de preparação do deployment.
+- Alterações reais dependentes de autorização.
+
+### Python RAG
+
+- Pipeline em Merge Requests e atualizações da hml.
+- Validação Python e OpenAPI.
+- Execução automatizada dos testes.
+- Relatório JUnit.
+- 75 testes aprovados localmente.
+- Sem deployment automático.
+
+### Demais aplicações
+
+As pipelines Java, C# e Flutter devem ser revisadas
+conforme o desenvolvimento de cada aplicação.
+
+## Fluxo de deployment do RAG
+
+1. Validar código e testes.
+2. Construir imagem Docker versionada.
+3. Executar smoke test.
+4. Exportar e compactar a imagem.
+5. Validar checksum SHA-256.
+6. Transferir a imagem para a EC2.
+7. Configurar Secrets.
+8. Validar dependências Kubernetes.
+9. Importar imagem no containerd.
+10. Aplicar manifesto.
+11. Validar health e readiness.
+12. Executar testes integrados.
+
+## Scripts de infraestrutura
+
+- scripts/create-rag-secrets.sh
+- scripts/export-rag-image.sh
+- scripts/deploy-rag.sh
+
+A exportação Docker foi validada localmente.
+Os scripts de Secrets e deployment ainda
+dependem de validação funcional no Kubernetes.
+
+## Governança
+
+- Desenvolvimento em branches feature ou fix.
+- Merge Requests direcionados para hml.
+- Promoção para main após aprovação.
+- Não alterar recursos de outros grupos.
+- Atribuições DevOps compartilhadas entre
+  Walquiria e Édina, sem hierarquia.
+- Controle de custos e permissões AWS.
+- Utilização exclusiva de dados fictícios.
+
+## Documentação complementar
+
+- [Arquitetura atual](arquitetura-atual.md)
+- [Contratos de integração](contracts/README.md)
+- [Modelo do banco](database/DER.md)
+- [Plano de atuação DevOps](plano-atuacao-devops.md)
+- [Diário de Bordo](diario-de-bordo.md)
+
+## Situação atual
+
+O acesso AWS encontra-se bloqueado.
+
+O manifesto e os scripts RAG estão preparados,
+mas o deployment real permanece pendente.
+
+As atividades locais continuam sem alterações
+na infraestrutura AWS existente.
