@@ -11,9 +11,67 @@ def test_health():
 
 
 def test_readiness():
-    response = client.get("/ready")
-    assert response.status_code == 200
-    assert response.json()["database"] == "UP"
+    from unittest.mock import patch
+
+    with patch("app.main.engine.connect") as connect:
+        connection = connect.return_value.__enter__.return_value
+
+        response = client.get("/ready")
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "status": "READY",
+            "database": "UP",
+        }
+
+        statements = [
+            str(call.args[0])
+            for call in connection.execute.call_args_list
+        ]
+
+        assert statements == [
+            "SELECT 1",
+            "SELECT 1 FROM rag.chunks LIMIT 1",
+            "SELECT 1 FROM rag.ingestion_jobs LIMIT 1",
+        ]
+
+
+def test_readiness_database_unavailable():
+    from unittest.mock import patch
+    from sqlalchemy.exc import SQLAlchemyError
+
+    with patch("app.main.engine.connect") as connect:
+        connect.side_effect = SQLAlchemyError(
+            "Database unavailable"
+        )
+
+        response = client.get("/ready")
+
+        assert response.status_code == 503
+        assert response.json()["detail"] == (
+            "Database unavailable or not initialized"
+        )
+
+
+def test_readiness_missing_table():
+    from unittest.mock import patch
+    from sqlalchemy.exc import SQLAlchemyError
+
+    with patch("app.main.engine.connect") as connect:
+        connection = connect.return_value.__enter__.return_value
+
+        connection.execute.side_effect = [
+            None,
+            SQLAlchemyError("Table not found"),
+        ]
+
+        response = client.get("/ready")
+
+        assert response.status_code == 503
+        assert response.json()["detail"] == (
+            "Database unavailable or not initialized"
+        )
+
 
 
 def test_openapi():
