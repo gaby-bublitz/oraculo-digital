@@ -1,25 +1,47 @@
 ---
 # Merge Gate fail-closed.
-#
-# A maior parte da trava fica em recursos NATIVOS do GitLab (disponíveis no
-# plano Free), configurados no projeto em Settings > Merge requests > Merge checks:
-#   - "Pipelines must succeed" habilitado.
-#   - "All threads must be resolved" habilitado.
-#   - Branches `hml` e `main` protegidas, sem push direto/force push.
-#
-# Este job complementa isso: confirma, dentro da própria pipeline, que os
-# relatórios de segurança obrigatórios foram gerados e que nenhum deles
-# falhou. Se algo estiver ausente, falha (fail-closed) — nunca assume sucesso.
+# Exige sucesso das etapas anteriores e relatórios válidos.
+
 merge_gate:
   stage: merge-gate
-  image: alpine:3.20
-  needs:
-    - job: trivy_fs
-      optional: false
-    - job: trivy_image
-      optional: true
+  image: python:3.12-slim
+  dependencies:
+    - trivy_fs
+    - trivy_image
   script:
-    - test -f trivy-fs-report.json || (echo "Relatório Trivy FS ausente — merge bloqueado" && exit 1)
-    - echo "Merge gate OK — relatórios obrigatórios presentes."
+    - |
+      python - <<'PY'
+      import json
+      from pathlib import Path
+
+      reports = [
+          "trivy-fs-report.json",
+          "trivy-image-report.json",
+      ]
+
+      for report in reports:
+          path = Path(report)
+
+          if not path.is_file() or path.stat().st_size == 0:
+              raise SystemExit(f"Relatorio ausente: {report}")
+
+          data = json.loads(path.read_text())
+
+          results = data.get("Results")
+
+          if not isinstance(results, list) or not results:
+              raise SystemExit(f"Resultados invalidos: {report}")
+
+          for result in results:
+              for vuln in result.get("Vulnerabilities") or []:
+                  if vuln.get("Severity") in ("HIGH", "CRITICAL"):
+                      raise SystemExit(
+                          f"Vulnerabilidade bloqueante: {report}"
+                      )
+
+          print(f"Relatorio aprovado: {report}")
+
+      print("MERGE GATE APROVADO")
+      PY
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

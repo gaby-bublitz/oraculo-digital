@@ -1,12 +1,20 @@
 ---
-# Jobs de segurança reutilizáveis — Trivy filesystem/image e detecção de
-# segredos. Nenhum job aqui oculta vulnerabilidade para forçar pipeline
-# verde: falha real sempre quebra o stage "security".
+# Templates reutilizáveis de segurança.
+
 .trivy_fs:
   stage: security
-  image: aquasec/trivy:latest
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
   script:
-    - trivy fs --exit-code 1 --severity CRITICAL,HIGH --no-progress .
+    - >-
+      trivy fs
+      --timeout 30m
+      --exit-code 1
+      --severity CRITICAL,HIGH
+      --no-progress
+      --format json
+      --output trivy-fs-report.json .
   artifacts:
     when: always
     paths:
@@ -15,9 +23,21 @@
 
 .trivy_image:
   stage: security
-  image: aquasec/trivy:latest
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
   script:
-    - trivy image --exit-code 1 --severity CRITICAL,HIGH --no-progress "$IMAGE_REF"
+    - test -s image.tar
+    - >-
+      trivy image
+      --input image.tar
+      --timeout 30m
+      --scanners vuln
+      --exit-code 1
+      --severity CRITICAL,HIGH
+      --no-progress
+      --format json
+      --output trivy-image-report.json
   artifacts:
     when: always
     paths:
@@ -26,13 +46,17 @@
 
 .secret_detection:
   stage: security
-  image: trufflesecurity/trufflehog:latest
+  image:
+    name: trufflesecurity/trufflehog:latest
+    entrypoint: [""]
   script:
     - trufflehog filesystem . --fail --no-update
 
 .iac_scan:
   stage: security
-  image: aquasec/trivy:latest
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
   script:
     - trivy config --exit-code 1 --severity CRITICAL,HIGH --no-progress .
   rules:

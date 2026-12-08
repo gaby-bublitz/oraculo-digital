@@ -32,3 +32,4 @@ rules:
 ignore: |
   .terraform/
   **/.terraform/
+  deploy/helm/oraculo/templates/
