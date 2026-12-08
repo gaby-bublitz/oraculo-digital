@@ -78,3 +78,45 @@ docker build -t oraculo-rag:0.1.0 .
 - Não expor endpoints internos publicamente.
 - Validar identidade e permissões antes da busca.
 - Utilizar exclusivamente dados fictícios.
+
+## Integracao entre servicos
+
+Endpoints internos:
+
+- POST /internal/rag/query
+- POST /internal/rag/ingest
+
+Variaveis de ambiente:
+
+| Variavel | Finalidade |
+|---|---|
+| RAG_QUERY_ENABLED | Habilitar consulta |
+| RAG_INGEST_ENABLED | Habilitar ingestao |
+| JAVA_BASE_URL | URL interna do Java |
+| CSHARP_RAG_TOKEN | Autenticacao C# para RAG |
+| JAVA_RAG_TOKEN | Autenticacao Java para RAG |
+| RAG_JAVA_TOKEN | Autenticacao RAG para Java |
+| AWS_REGION | Regiao AWS |
+| S3_BUCKET_NAME | Bucket de conhecimento |
+
+As rotas permanecem desabilitadas por padrao.
+
+Credenciais reais devem ser injetadas pelo ambiente
+ou Kubernetes Secrets, nunca versionadas.
+
+## Validacoes - 08/12/2026
+
+- 66 testes automatizados aprovados.
+- 4 cenarios de seguranca validados na AWS.
+- 4 cenarios de resposta com IA real aprovados.
+- Ingestao e reprocessamento sem duplicidade.
+- Integracao dos endpoints validada com mocks.
+- Verificacao de integridade SHA-256.
+
+## Pendencias de integracao
+
+- Validacao real do JWT pela API Java.
+- Permissoes IAM especificas das aplicacoes.
+- Integracao real Java, C# e Python.
+- Disponibilizacao compartilhada dos modelos de IA.
+- Tratamento e testes adicionais de documentos malformados.
