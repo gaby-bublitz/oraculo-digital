@@ -1,0 +1,15 @@
+---
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - when: never
+
+stages:
+  - validate
+
+python_validate:
+  stage: validate
+  image: python:3.12-slim
+  script:
+    - python -m compileall -q app migrations tests
+    - python -m json.tool contracts/openapi.json > /dev/null
