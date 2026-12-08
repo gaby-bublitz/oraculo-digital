@@ -49,3 +49,71 @@ Para reativar a pipeline quando o código real existir: remover o bloco `workflo
 ## Status atual
 
 Aguardando a apresentação oficial do desafio. Nenhuma decisão de negócio, versão de dependência ou contrato de API deve ser antecipada — ver [checklist de decisões](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/checklist-decisoes-desafio.md).
+
+# Oráculo Digital - JAVA + SpringBoot (Grupo 02)
+
+Serviço backend em **Java 21 + Spring Boot 4.2.0** (`com.devs2blu.backend_java`) responsável pela gestão de identidade, autenticação (JWT), controle de acesso (RBAC) e cadastro/armazenamento de fontes de conhecimento do **Oráculo Digital**.
+
+## Dependências e Stack
+- **Java 21 (LTS)** & **Spring Boot 4.2.0** (`spring-boot-starter-webmvc`, `validation`, `security`, `data-jpa`, `flyway`, `actuator`)
+- **JWT:** `io.jsonwebtoken:jjwt` (`0.12.6`)
+- **Armazenamento de Objetos:** AWS SDK for Java v2 (`software.amazon.awssdk:s3` — BOM `2.29.52`)
+- **Banco de Dados:** PostgreSQL 16 + Flyway (`flyway-database-postgresql`)
+- **Documentação OpenAPI / Swagger:** `springdoc-openapi-starter-webmvc-ui` (`3.2.1`)
+- **Observabilidade:** Micrometer + Prometheus (`micrometer-registry-prometheus`)
+- **Produtividade & Testes:** Lombok, Spring Boot DevTools, JUnit 5, Mockito, Spring Security Test
+
+## Porta e Documentação
+- **Porta HTTP padrão:** `8080`
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **Especificação OpenAPI (JSON):** `http://localhost:8080/v3/api-docs`
+
+## Variáveis de Ambiente
+Nenhuma credencial real deve ser versionada no Git. Em ambiente local, valores padrão de desenvolvimento são assumidos caso as variáveis não sejam exportadas:
+
+| Variável | Descrição | Padrão Local | <br>
+<br>
+| `SERVER_PORT` | Porta HTTP da aplicação | `8080` | <br>
+| `DB_HOST` | Host do PostgreSQL 16 | `localhost` | <br>
+| `DB_PORT` | Porta do PostgreSQL | `5432` | <br>
+| `DB_NAME` | Nome do banco de dados | `oraculo_digital` | <br>
+| `DB_USER` | Usuário do banco | `oraculo_java` | <br>
+| `DB_PASSWORD` | Senha do banco de dados | `dev_local_only` | <br> 
+| `FLYWAY_ENABLED` | Habilita execução automática das migrations | `true` | <br> 
+| `JWT_SECRET` | Chave secreta HMAC-SHA256 (mínimo 32 caracteres) | *(valor local)* | <br>
+| `JWT_ISSUER` | Emissor (`iss`) do token JWT | `oraculo-digital-auth` | <br>
+| `JWT_AUDIENCE` | Audiência (`aud`) do token JWT | `oraculo-digital-services` | <br>
+| `JWT_EXPIRATION_MS` | Tempo de expiração do JWT em milissegundos | `28800000` (8h) | <br>
+| `INTERNAL_API_KEY` | Token de autenticação entre serviços internos | `internal-dev-token-local` | <br>
+| `AWS_REGION` | Região AWS do bucket S3 | `us-east-1` | <br>
+| `S3_BUCKET_NAME` | Nome do bucket S3 privado de fontes | *(a configurar)* | <br>
+| `RAG_SERVICE_URL` | URL interna do serviço Python RAG | `http://localhost:8000` |
+
+## Migrations (Flyway)
+As migrations ficam em `src/main/resources/db/migration/` e respeitam o isolamento de schemas do PostgreSQL 16 (sem foreign keys físicas entre domínios):
+- **`V1__init_auth_schema.sql`** *(Módulo `auth` — Gabrielly)*: Cria o schema `auth` e as tabelas `users`, `departments`, `roles` e `memberships`.
+- **Próximas migrations (`V2__...`)** *(Módulo `knowledge` — Vinicius)*: Criação do schema `knowledge` e das tabelas `sources`, `source_versions` e `source_acl`.
+
+## Endpoints Desenvolvidos e Planejados
+
+### Infraestrutura & Observabilidade (Implementados)
+- `GET /health` — Verifica se o serviço Java está ativo (`200 OK`).
+- `GET /ready` — Verifica conectividade ativa com o PostgreSQL (`200 OK` / `503 Service Unavailable`).
+- `GET /actuator/prometheus` — Métricas para scraping do Prometheus.
+
+### Módulo `auth` — Autenticação e Autorização (Gabrielly)
+- `POST /api/auth/login` — Autenticação de usuário e emissão de JWT *(em desenvolvimento)*.
+- `GET /api/users/me` — Retorna perfil, departamentos e papéis do usuário autenticado *(em desenvolvimento)*.
+- `POST /api/users` — Cadastro autorizado de novos usuários *(em desenvolvimento)*.
+- `GET /internal/access/sources` — Endpoint interno consultado pelo serviço Python RAG para validar os `source_id` autorizados para a identidade *(em desenvolvimento)*.
+
+### Módulo `knowledge` — Gestão de Fontes (Vinicius)
+- `POST /api/sources/upload` — Upload de documento/chat/e-mail para o S3 e disparo de ingestão no RAG *(em desenvolvimento)*.
+- `GET /api/sources` — Listagem das fontes permitidas e status de indexação *(em desenvolvimento)*.
+- `POST /api/knowledge` — Registro de experiência profissional tácita *(em desenvolvimento)*.
+
+## Como Executar e Testar Localmente
+
+### 1. Validar compilação e rodar testes unitários (sem precisar do banco)
+```bash
+./mvnw -B clean test
