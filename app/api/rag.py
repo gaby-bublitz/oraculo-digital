@@ -62,10 +62,12 @@ def ingest(
     request: IngestRequest,
     service_token: str = Header(..., alias="X-Service-Token"),
 ):
-    # Authorization and ingestion are not implemented yet.
-    raise HTTPException(
-        status_code=503,
-        detail="Ingestion not available yet",
+    from app.services.ingest_integration import execute_ingestion
+
+    return execute_ingestion(
+        request.source_id,
+        request.source_version_id,
+        service_token,
     )
 
 
@@ -79,8 +81,10 @@ def query(
     authorization: str = Header(..., alias="Authorization"),
     service_token: str = Header(..., alias="X-Service-Token"),
 ):
-    # Never retrieve content before validating authorization.
-    raise HTTPException(
-        status_code=503,
-        detail="Query not available yet",
+    from app.services.query import execute_query
+
+    return execute_query(
+        request.question,
+        authorization,
+        service_token,
     )

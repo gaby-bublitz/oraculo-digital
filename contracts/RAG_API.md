@@ -133,3 +133,39 @@ Consumidor: Edina / Kubernetes
 A estratégia de autenticação interna e o endpoint
 de metadados para ingestão devem ser fechados com
 Gaby, Vini, Pedro e Edina antes da integração real.
+
+## GET /internal/sources/{source_id}/versions/{source_version_id}
+
+Provedor: Java - Vini
+Consumidor: Python - RAG
+Status: proposta para validacao da equipe
+
+Header obrigatorio:
+- X-Service-Token
+
+Campos obrigatorios do retorno:
+
+- source_id: UUID
+- source_version_id: UUID
+- object_key: string
+- content_hash: SHA-256 hexadecimal
+- media_type: tipo MIME
+
+Tipos MIME suportados:
+
+- text/plain
+- application/pdf
+- application/vnd.openxmlformats-officedocument.wordprocessingml.document
+
+Regras:
+
+- Validar autenticacao entre servicos.
+- Retornar somente a versao solicitada.
+- Permitir indexacao de versoes ainda nao ativadas.
+- Utilizar uma chave S3 imutavel por versao.
+- Validar SHA-256 antes da indexacao.
+- Limitar documentos a 10 MiB.
+- Limitar a indexacao a 200 chunks.
+- Utilizar embeddings de 1024 dimensoes.
+- Nao ativar a versao antes do retorno completed.
+- Nao aceitar caminhos arbitrarios enviados pelo usuario.
