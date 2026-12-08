@@ -4,6 +4,7 @@ import httpx
 
 from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
+from botocore.exceptions import BotoCoreError, ClientError
 
 from app.clients.java_client import (
     get_authorized_sources,
@@ -117,6 +118,8 @@ def execute_query(question, authorization, service_token):
     except (
         SQLAlchemyError,
         httpx.HTTPError,
+        BotoCoreError,
+        ClientError,
         ValueError,
     ):
         raise HTTPException(
