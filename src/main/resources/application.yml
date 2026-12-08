@@ -17,7 +17,6 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: false
 
   flyway:
@@ -25,17 +24,17 @@ spring:
     schemas: auth
     default-schema: auth
     create-schemas: false
-    baseline-on-migrate: true
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
 
 security:
   jwt:
-    secret: ${JWT_SECRET:chave-local-apenas-desenvolvimento-minimo-32-chars-123456}
+    secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:oraculo-digital-auth}
     audience: ${JWT_AUDIENCE:oraculo-digital-services}
     expiration-ms: ${JWT_EXPIRATION_MS:28800000}
   internal:
-    rag-java-token: ${RAG_JAVA_TOKEN:rag-to-java-local-token}
-    java-rag-token: ${JAVA_RAG_TOKEN:java-to-rag-local-token}
+    rag-java-token: ${RAG_JAVA_TOKEN}
+    java-rag-token: ${JAVA_RAG_TOKEN}
 
 services:
   rag:
