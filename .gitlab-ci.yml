@@ -1,10 +1,6 @@
-# Pipeline bloqueada: ainda não há código de aplicação neste repositório
-# (fase de preparação do hackathon, antes do desafio ser apresentado).
-# Isto evita pipelines rodando sobre um repositório sem app real.
-#
-# Para reativar quando houver código real: remover este bloco `workflow`
-# inteiro. Os templates incluídos abaixo (de devops-infra) já estão prontos
-# e não precisam de nenhuma outra mudança para a pipeline voltar a rodar.
+# Pipeline pausada até a equipe DevOps confirmar a versão do Flutter,
+# configurar as variáveis necessárias e reativar o Merge Gate.
+# Não remova este bloqueio antes de concluir essas etapas.
 workflow:
   rules:
     - when: never
@@ -21,7 +17,7 @@ include:
 
 variables:
   APP_NAME: "frontend-flutter"
-  FLUTTER_TARGET: "web" # ou "mobile" — decidir conforme docs/checklist-decisoes-desafio.md
+  FLUTTER_TARGET: "web"
   AWS_REGION: "us-east-1"
   ECR_REGISTRY: ""
   EKS_CLUSTER_NAME: ""
