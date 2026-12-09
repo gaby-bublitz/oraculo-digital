@@ -1042,7 +1042,9 @@ class _NavButton extends StatelessWidget {
                       child: Text(
                         number!,
                         style: TextStyle(
-                          color: active ? _ink : Colors.white.withValues(alpha: .4),
+                          color: active
+                              ? _ink
+                              : Colors.white.withValues(alpha: .4),
                           fontSize: 8,
                         ),
                       ),
@@ -1419,6 +1421,9 @@ class _HeroPanel extends StatelessWidget {
         height: height,
         child: Stack(
           children: [
+            const Positioned.fill(
+              child: ColoredBox(color: Color(0xFF090909)),
+            ),
             Positioned(
               right: narrow ? -110 : 28,
               top: narrow ? 66 : -5,
