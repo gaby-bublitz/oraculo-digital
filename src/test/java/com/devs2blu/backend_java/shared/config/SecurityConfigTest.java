@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.devs2blu.backend_java.auth.security.InternalServiceAuthFilter;
 import com.devs2blu.backend_java.auth.security.JwtAuthenticationFilter;
 import com.devs2blu.backend_java.auth.security.JwtService;
 import com.devs2blu.backend_java.shared.health.HealthController;
@@ -33,6 +34,8 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 class SecurityConfigTest {
 
+    private static final String TEST_RAG_JAVA_TOKEN = "rag-to-java-test-token";
+
     private static JwtService createTestJwtService() {
         return new JwtService(
             "chave-teste-com-pelo-menos-32-caracteres-1234",
@@ -42,9 +45,16 @@ class SecurityConfigTest {
         );
     }
 
+    private static InternalServiceAuthFilter createTestInternalFilter() {
+        return new InternalServiceAuthFilter(TEST_RAG_JAVA_TOKEN);
+    }
+
     @Test
     void passwordEncoderUsesBcryptAndMatchesRawPassword() {
-        SecurityConfig config = new SecurityConfig(new JwtAuthenticationFilter(createTestJwtService()));
+        SecurityConfig config = new SecurityConfig(
+            new JwtAuthenticationFilter(createTestJwtService()),
+            createTestInternalFilter()
+        );
         PasswordEncoder encoder = config.passwordEncoder();
 
         String raw = "SenhaFicticia@2026";
@@ -57,7 +67,7 @@ class SecurityConfigTest {
     }
 
     @Test
-    void createUserRequiresAdminRoleAndBlocksUnauthenticatedOrNonAdminUsers() throws Exception {
+    void createUserRequiresAdminRoleAndInternalRoutesRequireServiceToken() throws Exception {
         AnnotationConfigWebApplicationContext context = new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
         context.register(TestWebSecurityContext.class);
@@ -85,7 +95,7 @@ class SecurityConfigTest {
         mockMvc.perform(post("/api/users"))
             .andExpect(status().isForbidden());
 
-        // 2. Usuário autenticado sem papel ADMIN (ex: COLABORADOR) é bloqueado (evita elevação de privilégio)
+        // 2. Usuário autenticado sem papel ADMIN é bloqueado
         mockMvc.perform(post("/api/users")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + collaboratorToken))
             .andExpect(status().isForbidden());
@@ -95,7 +105,25 @@ class SecurityConfigTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
             .andExpect(status().isCreated());
 
-        // 4. Rotas públicas continuam acessíveis
+        // 4. Rota interna /internal/** sem X-Service-Token ou com token inválido falha fechado (401)
+        mockMvc.perform(get("/internal/access/sources"))
+            .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/internal/access/sources")
+                .header(InternalServiceAuthFilter.SERVICE_TOKEN_HEADER, "token-errado"))
+            .andExpect(status().isUnauthorized());
+
+        // 5. Mesmo um ADMIN com JWT comum não acessa /internal/** sem X-Service-Token
+        mockMvc.perform(get("/internal/access/sources")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken))
+            .andExpect(status().isUnauthorized());
+
+        // 6. Rota interna com X-Service-Token válido é autorizada
+        mockMvc.perform(get("/internal/access/sources")
+                .header(InternalServiceAuthFilter.SERVICE_TOKEN_HEADER, TEST_RAG_JAVA_TOKEN))
+            .andExpect(status().isOk());
+
+        // 7. Rotas públicas continuam acessíveis
         mockMvc.perform(get("/health"))
             .andExpect(status().isOk());
 
@@ -110,6 +138,11 @@ class SecurityConfigTest {
         @Bean
         JwtAuthenticationFilter jwtAuthenticationFilter() {
             return new JwtAuthenticationFilter(createTestJwtService());
+        }
+
+        @Bean
+        InternalServiceAuthFilter internalServiceAuthFilter() {
+            return createTestInternalFilter();
         }
 
         @Bean
@@ -133,5 +166,9 @@ class SecurityConfigTest {
             return "created";
         }
 
+        @GetMapping("/internal/access/sources")
+        public String internalAccessSources() {
+            return "authorized-sources";
+        }
     }
 }
