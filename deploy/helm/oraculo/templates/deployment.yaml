@@ -28,6 +28,18 @@ spec:
         {{- include "oraculo.labels" $ | nindent 8 }}
         app.kubernetes.io/name: {{ $name }}
     spec:
+      {{- with $comp.migrationCommand }}
+      initContainers:
+        - name: migrate
+          image: "{{ $.Values.imageRegistry }}/{{ $comp.image }}:{{ $comp.tag | default $.Values.imageTag }}"
+          imagePullPolicy: IfNotPresent
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- with $comp.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- end }}
       containers:
         - name: {{ $name }}
           image: "{{ $.Values.imageRegistry }}/{{ $comp.image }}:{{ $comp.tag | default $.Values.imageTag }}"
@@ -37,9 +49,15 @@ spec:
           envFrom:
             - configMapRef:
                 name: oraculo-config
+            {{- if not $comp.skipSharedSecret }}
             - secretRef:
                 name: oraculo-secrets
                 optional: true
+            {{- end }}
+          {{- with $comp.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
 
           livenessProbe:
             httpGet:

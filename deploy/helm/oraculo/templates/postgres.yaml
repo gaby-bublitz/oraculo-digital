@@ -33,25 +33,44 @@ spec:
             - containerPort: {{ .Values.postgres.port }}
           env:
             - name: POSTGRES_DB
-              value: "oraculo"
+              value: {{ .Values.postgres.database | default "oraculo" | quote }}
             - name: POSTGRES_USER
-              value: "oraculo"
+              value: {{ .Values.postgres.username | default "oraculo" | quote }}
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: oraculo-secrets
                   key: POSTGRES_PASSWORD
+            {{- if .Values.postgres.initEnabled }}
+            {{- range list "APP_AUTH_PASSWORD" "APP_KNOWLEDGE_PASSWORD" "APP_RAG_PASSWORD" "APP_CHAT_PASSWORD" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef:
+                  name: oraculo-secrets
+                  key: {{ . }}
+            {{- end }}
+            {{- end }}
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            {{- if .Values.postgres.initEnabled }}
+            - name: init-scripts
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: {{ .Values.postgres.port }}
+            periodSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "oraculo", "-d", "oraculo"]
+              command: ["sh", "-ec", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             exec:
-              command: ["pg_isready", "-U", "oraculo", "-d", "oraculo"]
+              command: ["sh", "-ec", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
             initialDelaySeconds: 30
             periodSeconds: 15
           resources:
@@ -64,6 +83,11 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: postgres-data
+        {{- if .Values.postgres.initEnabled }}
+        - name: init-scripts
+          configMap:
+            name: postgres-init
+        {{- end }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

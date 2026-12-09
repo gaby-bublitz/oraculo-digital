@@ -6,8 +6,40 @@ appEnv: "local"
 
 components:
   api-java:
-    enabled: false
+    enabled: true
     tag: "2513baa-security"
+    skipSharedSecret: true
+    env:
+      - name: DB_HOST
+        value: postgres
+      - name: DB_PORT
+        value: "5432"
+      - name: DB_NAME
+        value: oraculo_digital
+      - name: DB_USER
+        value: app_auth
+      - name: RAG_SERVICE_URL
+        value: http://rag-service:8000
+      - name: DB_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: oraculo-secrets
+            key: APP_AUTH_PASSWORD
+      - name: JWT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: api-java-secrets
+            key: JWT_SECRET
+      - name: RAG_JAVA_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: api-java-secrets
+            key: RAG_JAVA_TOKEN
+      - name: JAVA_RAG_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: api-java-secrets
+            key: JAVA_RAG_TOKEN
 
   api-csharp:
     enabled: false
@@ -16,9 +48,41 @@ components:
     enabled: false
 
   rag-service:
-    enabled: false
+    enabled: true
     image: oraculo/rag-service
     tag: "74531c9-security"
+    skipSharedSecret: true
+    migrationCommand: [alembic, upgrade, head]
+    env:
+      - name: DB_HOST
+        value: postgres
+      - name: DB_PORT
+        value: "5432"
+      - name: DB_NAME
+        value: oraculo_digital
+      - name: DB_USER
+        value: app_rag
+      - name: JAVA_BASE_URL
+        value: http://api-java:8080
+      - name: DB_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: oraculo-secrets
+            key: APP_RAG_PASSWORD
+      - name: RAG_JAVA_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: api-java-secrets
+            key: RAG_JAVA_TOKEN
+      - name: JAVA_RAG_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: api-java-secrets
+            key: JAVA_RAG_TOKEN
+      - name: RAG_QUERY_ENABLED
+        value: "false"
+      - name: RAG_INGEST_ENABLED
+        value: "false"
     port: 8000
     replicas: 1
     healthPath: /health
