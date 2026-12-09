@@ -39,3 +39,17 @@ variable "volume_size" {
   type    = number
   default = 50
 }
+
+variable "ssh_allowed_cidrs" {
+  description = "IPv4 individuais autorizados ao bastion DEV"
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition = alltrue([
+      for cidr in var.ssh_allowed_cidrs :
+      can(cidrnetmask(cidr)) && endswith(cidr, "/32")
+    ])
+    error_message = "Somente enderecos IPv4 individuais /32 sao permitidos."
+  }
+}
