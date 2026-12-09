@@ -8,6 +8,14 @@ components:
   api-java:
     enabled: true
     tag: "2513baa-security"
+    probeTimeoutSeconds: 10
+    startupProbe:
+      httpGet:
+        path: /health
+        port: 8080
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 96
     skipSharedSecret: true
     env:
       - name: DB_HOST
@@ -51,6 +59,7 @@ components:
     enabled: true
     image: oraculo/rag-service
     tag: "74531c9-security"
+    probeTimeoutSeconds: 10
     skipSharedSecret: true
     migrationCommand: [alembic, upgrade, head]
     env:
@@ -97,6 +106,7 @@ components:
 postgres:
   enabled: true
   initEnabled: true
+  probeTimeoutSeconds: 10
   image: pgvector/pgvector
   tag: pg16
   storage: 5Gi

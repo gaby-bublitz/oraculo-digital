@@ -59,12 +59,17 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
 
+          {{- with $comp.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           livenessProbe:
             httpGet:
               path: {{ $comp.healthPath }}
               port: {{ $comp.port }}
             initialDelaySeconds: 20
             periodSeconds: 15
+            timeoutSeconds: {{ $comp.probeTimeoutSeconds | default 1 }}
             failureThreshold: 3
 
           readinessProbe:
@@ -73,6 +78,7 @@ spec:
               port: {{ $comp.port }}
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: {{ $comp.probeTimeoutSeconds | default 1 }}
             failureThreshold: 3
 
           resources:

@@ -68,11 +68,13 @@ spec:
               command: ["sh", "-ec", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: {{ .Values.postgres.probeTimeoutSeconds | default 1 }}
           livenessProbe:
             exec:
               command: ["sh", "-ec", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
             initialDelaySeconds: 30
             periodSeconds: 15
+            timeoutSeconds: {{ .Values.postgres.probeTimeoutSeconds | default 1 }}
           resources:
             requests:
               cpu: 250m
