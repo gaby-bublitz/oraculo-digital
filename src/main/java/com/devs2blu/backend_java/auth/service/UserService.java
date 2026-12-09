@@ -79,6 +79,7 @@ public class UserService {
             .stream()
             .filter(m -> Boolean.TRUE.equals(m.getDepartment().getActive()))
             .map(m -> new MembershipSummaryDto(
+                m.getId(),
                 m.getDepartment().getId(),
                 m.getDepartment().getName(),
                 m.getRole().getId(),
@@ -94,5 +95,13 @@ public class UserService {
             user.getCreatedAt(),
             memberships
         );
+    }
+    
+    @Transactional(readOnly = true)
+    public List<UserResponse> listActiveUsers() {
+        return userRepository.findAll().stream()
+            .filter(u -> Boolean.TRUE.equals(u.getActive()))
+            .map(u -> getUserProfile(u.getId()))
+            .toList();
     }
 }
