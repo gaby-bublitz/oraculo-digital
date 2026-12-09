@@ -1,5 +1,6 @@
 package com.devs2blu.backend_java.shared.config;
 
+import com.devs2blu.backend_java.auth.security.InternalServiceAuthFilter;
 import com.devs2blu.backend_java.auth.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,9 +21,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final InternalServiceAuthFilter internalServiceAuthFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(
+        JwtAuthenticationFilter jwtAuthenticationFilter,
+        InternalServiceAuthFilter internalServiceAuthFilter
+    ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.internalServiceAuthFilter = internalServiceAuthFilter;
     }
 
     @Bean
@@ -42,9 +48,11 @@ public class SecurityConfig {
                     "/swagger-ui.html",
                     "/api/auth/login"
                 ).permitAll()
+                .requestMatchers("/internal/**").hasRole("INTERNAL_SERVICE")
                 .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
+            .addFilterBefore(internalServiceAuthFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
