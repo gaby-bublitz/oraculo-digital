@@ -52,6 +52,19 @@ resource "aws_route_table_association" "dev" {
 }
 
 resource "aws_security_group" "dev" {
+
+  dynamic "ingress" {
+    for_each = var.ssh_allowed_cidrs
+
+    content {
+      description = "SSH tunnel DEV - authorized IP"
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = [ingress.value]
+    }
+  }
+
   name        = "${local.name}-sg"
   description = "Shared DEV - no public inbound"
   vpc_id      = data.aws_vpc.existing.id
