@@ -25,6 +25,24 @@ public class StartupConfigurationTests
         }
     }
 
+    [Theory]
+    [InlineData("", "http://localhost:8000", "CSHARP_RAG_TOKEN")]
+    [InlineData("token-interno-de-teste", "nao-e-url", "RAG_BASE_URL")]
+    [InlineData("token-interno-de-teste", "ftp://rag:8000", "RAG_BASE_URL")]
+    public void Inicializacao_ConfiguracaoDoRagInvalida_Falha(string serviceToken, string baseUrl, string expectedVariable)
+    {
+        using var factory = new ConfiguredChatApiFactory(TestTokens.Secret32, serviceToken, baseUrl);
+
+        var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+
+        var messages = string.Join(" | ", Flatten(exception).Select(e => e.Message));
+        Assert.Contains(expectedVariable, messages);
+        if (serviceToken.Length > 0)
+        {
+            Assert.DoesNotContain(serviceToken, messages);
+        }
+    }
+
     private static IEnumerable<Exception> Flatten(Exception exception)
     {
         for (Exception? current = exception; current is not null; current = current.InnerException)

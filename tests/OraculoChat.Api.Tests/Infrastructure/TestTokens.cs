@@ -19,6 +19,12 @@ public static class TestTokens
     /// <summary>Segredo fictício de 64 bytes (jjwt usaria HS512).</summary>
     public const string Secret64 = "segredo-de-teste-com-64-bytes-para-hs512-00000000000000000000000";
 
+    /// <summary>X-Service-Token fictício enviado ao RAG nos testes.</summary>
+    public const string RagServiceToken = "token-interno-de-teste";
+
+    /// <summary>URL fictícia do RAG (as chamadas são atendidas pelo FakeRagHandler).</summary>
+    public const string RagBaseUrl = "http://rag.teste:8000";
+
     public static readonly Guid UserId = Guid.Parse("3f2c1a9e-7b4d-4e8a-9c61-2d5f0b8e7a13");
 
     public static string Create(

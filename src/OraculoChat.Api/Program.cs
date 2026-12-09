@@ -1,7 +1,7 @@
 using OraculoChat.Api.Auth;
-using OraculoChat.Api.Configuration;
 using OraculoChat.Api.Endpoints;
 using OraculoChat.Api.OpenApi;
+using OraculoChat.Api.Rag;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,8 +19,9 @@ builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadReq
 // Falha na inicialização se JWT_SECRET estiver ausente ou com menos de 32 bytes.
 builder.Services.AddOraculoJwtAuthentication();
 
-// Prevista para o próximo passo (cliente do RAG); ainda sem uso.
-builder.Services.AddOptions<RagSettings>().Configure<IConfiguration>(RagSettings.Bind);
+// Passo 3: cliente do serviço Python RAG.
+// Falha na inicialização se CSHARP_RAG_TOKEN estiver ausente ou RAG_BASE_URL for inválida.
+builder.Services.AddRagClient();
 
 builder.Services.AddOpenApi(options =>
 {

@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using OraculoChat.Api.Rag;
 
 namespace OraculoChat.Api.Endpoints;
 
@@ -29,22 +31,46 @@ public static class ChatEndpoints
         group.MapPost("/ask", Ask)
             .WithName("AskQuestion")
             .WithSummary("Envia uma pergunta ao Oráculo Digital")
-            .WithDescription("Requer JWT emitido pelo serviço de autenticação. Ainda responde 501: integração com o RAG pendente.")
+            .WithDescription(
+                "Requer JWT emitido pelo serviço de autenticação. A pergunta é encaminhada ao serviço RAG " +
+                "com o mesmo JWT; a resposta segue o contrato do RAG (status answered, conflict ou insufficient_evidence).")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status501NotImplemented);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .ProducesProblem(StatusCodes.Status504GatewayTimeout);
 
         // GET /api/chat/history: opcional no contrato, fica para um passo futuro.
 
         return app;
     }
 
-    private static Results<ValidationProblem, ProblemHttpResult> Ask(
+    private static async Task<Results<Ok<RagQueryResponse>, ValidationProblem, ProblemHttpResult>> Ask(
         AskRequest request,
+        HttpContext httpContext,
         ClaimsPrincipal user,
-        ILoggerFactory loggerFactory)
+        RagClient ragClient,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
     {
         var logger = loggerFactory.CreateLogger("OraculoChat.Api.Chat");
+
+        // O JWT já foi validado pelo middleware; aqui só se exige que o sub seja UUID
+        // e se recupera o token bruto para repassá-lo ao RAG.
+        var userJwt = AuthenticationHeaderValue.TryParse(httpContext.Request.Headers.Authorization, out var header)
+                      && string.Equals(header.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+            ? header.Parameter
+            : null;
+
+        if (!Guid.TryParse(user.FindFirstValue("sub"), out var userId) || string.IsNullOrEmpty(userJwt))
+        {
+            httpContext.Response.Headers.WWWAuthenticate = "Bearer";
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Não autorizado",
+                detail: "Token de acesso ausente ou inválido.");
+        }
 
         var question = request.Question?.Trim();
         if (string.IsNullOrEmpty(question) || question.Length > MaxQuestionLength)
@@ -57,25 +83,35 @@ public static class ChatEndpoints
                 title: "Requisição inválida");
         }
 
-        if (!Guid.TryParse(user.FindFirstValue("sub"), out var userId))
-        {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status401Unauthorized,
-                title: "Não autorizado",
-                detail: "Token de acesso ausente ou inválido.");
-        }
-
         // Nunca logar o conteúdo da pergunta nem o token acima de Debug.
         logger.LogInformation("Pergunta recebida do usuário {UserId} ({Length} caracteres)", userId, question.Length);
         logger.LogDebug("Conteúdo da pergunta: {Question}", question);
 
-        // TODO: próximo passo — encaminhar a pergunta ao Python RAG em
-        // POST {RAG_BASE_URL}/internal/rag/query, repassando o MESMO JWT recebido
-        // (header Authorization) e o header X-Service-Token com CSHARP_RAG_TOKEN,
-        // respeitando RAG_TIMEOUT_SECONDS.
-        return TypedResults.Problem(
-            statusCode: StatusCodes.Status501NotImplemented,
-            title: "Não implementado",
-            detail: "Integração com o RAG pendente");
+        var result = await ragClient.QueryAsync(question, userJwt, cancellationToken);
+        if (result.Response is { } answer)
+        {
+            logger.LogInformation("Resposta do RAG {QueryId} com status {Status}", answer.QueryId, answer.Status);
+            return TypedResults.Ok(answer);
+        }
+
+        return result.Failure switch
+        {
+            RagFailure.AccessDenied => TypedResults.Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Acesso negado",
+                detail: "Você não tem permissão para consultar o Oráculo."),
+            RagFailure.Unavailable => TypedResults.Problem(
+                statusCode: StatusCodes.Status503ServiceUnavailable,
+                title: "Serviço indisponível",
+                detail: "O serviço de conhecimento está indisponível no momento. Tente novamente mais tarde."),
+            RagFailure.Timeout => TypedResults.Problem(
+                statusCode: StatusCodes.Status504GatewayTimeout,
+                title: "Tempo esgotado",
+                detail: "O serviço de conhecimento demorou demais para responder. Tente novamente."),
+            _ => TypedResults.Problem(
+                statusCode: StatusCodes.Status502BadGateway,
+                title: "Resposta inválida",
+                detail: "O serviço de conhecimento retornou uma resposta inesperada."),
+        };
     }
 }

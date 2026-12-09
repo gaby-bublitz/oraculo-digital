@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using OraculoChat.Api.Rag;
+
 namespace OraculoChat.Api.Endpoints;
 
 public static class HealthEndpoints
@@ -20,16 +23,31 @@ public static class HealthEndpoints
         group.MapGet("/health", Live).WithName("Health");
         group.MapGet("/health/live", Live).WithName("HealthLive");
 
-        // Readiness.
-        group.MapGet("/ready", Ready).WithName("Ready");
-        group.MapGet("/health/ready", Ready).WithName("HealthReady");
+        // Readiness: depende do serviço RAG estar respondendo.
+        group.MapGet("/ready", Ready).WithName("Ready")
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+        group.MapGet("/health/ready", Ready).WithName("HealthReady")
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         return app;
     }
 
-    private static IResult Live() => TypedResults.Ok(Up);
+    private static Ok<HealthResponse> Live() => TypedResults.Ok(Up);
 
-    // TODO: no passo do RAG, verificar a disponibilidade do serviço Python RAG
-    // (RAG_BASE_URL) e responder 503 em ProblemDetails quando ele estiver fora.
-    private static IResult Ready() => TypedResults.Ok(Up);
+    // Usa o GET /health do RAG (liveness dele), e não o /ready: o /ready do RAG
+    // depende do banco, e uma queda do banco não deve tirar esta API do ar.
+    private static async Task<Results<Ok<HealthResponse>, ProblemHttpResult>> Ready(
+        RagClient ragClient,
+        CancellationToken cancellationToken)
+    {
+        if (await ragClient.IsHealthyAsync(cancellationToken))
+        {
+            return TypedResults.Ok(Up);
+        }
+
+        return TypedResults.Problem(
+            statusCode: StatusCodes.Status503ServiceUnavailable,
+            title: "Serviço indisponível",
+            detail: "Dependência indisponível: serviço RAG.");
+    }
 }

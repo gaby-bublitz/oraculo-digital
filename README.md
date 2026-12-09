@@ -5,11 +5,8 @@ Repositório do backend C# do Grupo 02 (Hackathon SENAC).
 ## O que o serviço faz
 
 É a **API de chat** do Oráculo Digital: recebe as perguntas do app Flutter, valida o
-JWT emitido pelo backend Java (serviço de autenticação) e, no próximo passo,
-encaminha a pergunta ao serviço **Python RAG**, devolvendo a resposta ao app.
-
-Estado atual: esqueleto da API + validação do JWT. O endpoint `POST /api/chat/ask`
-já autentica e valida a pergunta, mas responde **501** até o cliente do RAG existir.
+JWT emitido pelo backend Java (serviço de autenticação), encaminha a pergunta ao
+serviço **Python RAG** e devolve a resposta ao app.
 
 ## Equipe responsável
 
@@ -30,7 +27,8 @@ src/OraculoChat.Api/             ASP.NET Core Minimal API
   Auth/                          validação do JWT (JwtBearer)
   Configuration/                 leitura e validação das variáveis de ambiente
   Endpoints/                     health checks e /api/chat
-  OpenApi/                       esquema Bearer no documento OpenAPI
+  Rag/                           cliente HTTP e contrato do serviço Python RAG
+  OpenApi/                       esquema Bearer e exemplos no documento OpenAPI
 tests/OraculoChat.Api.Tests/     testes de integração (xUnit + WebApplicationFactory)
 Dockerfile                       build multi-stage, runtime não-root na porta 8081
 ```
@@ -45,9 +43,9 @@ fica em `appsettings*.json` nem no Git** (a pipeline roda TruffleHog).
 | `JWT_SECRET`          | sim         | —                            | Mesma chave HMAC usada pelo backend Java para assinar o JWT. Mínimo de 32 bytes em UTF-8. A aplicação **não sobe** sem ela. |
 | `JWT_ISSUER`          | não         | `oraculo-digital-auth`       | `iss` esperado no token. |
 | `JWT_AUDIENCE`        | não         | `oraculo-digital-services`   | `aud` esperado no token. |
-| `RAG_BASE_URL`        | não         | `http://localhost:8000`      | URL do Python RAG (*ainda sem uso*). |
-| `CSHARP_RAG_TOKEN`    | não*        | —                            | Enviado ao RAG no header `X-Service-Token` (*ainda sem uso*; será obrigatória no passo do RAG). |
-| `RAG_TIMEOUT_SECONDS` | não         | `90`                         | Timeout das chamadas ao RAG (*ainda sem uso*). |
+| `RAG_BASE_URL`        | não         | `http://localhost:8000`      | URL http(s) do Python RAG. |
+| `CSHARP_RAG_TOKEN`    | sim         | —                            | Enviado ao RAG no header `X-Service-Token`; deve ser igual à `CSHARP_RAG_TOKEN` do RAG. A aplicação **não sobe** sem ela. |
+| `RAG_TIMEOUT_SECONDS` | não         | `90`                         | Timeout da consulta ao RAG (estourou → 504). |
 | `ASPNETCORE_HTTP_PORTS` | não       | `8081` (Docker)              | Porta HTTP. |
 
 Sobre o JWT: a jjwt (Java) usa `JWT_SECRET.getBytes(UTF_8)` como chave e escolhe
@@ -62,12 +60,16 @@ Os segredos locais ficam no `dotnet user-secrets` (fora do repositório). Use o
 ```bash
 cd src/OraculoChat.Api
 dotnet user-secrets set JWT_SECRET "<mesma-chave-do-backend-java>"
+dotnet user-secrets set CSHARP_RAG_TOKEN "<mesmo-valor-configurado-no-rag>"
 dotnet run
 ```
 
 A API sobe em `http://localhost:8081` (perfil `http` do `launchSettings.json`, ambiente
 Development, que é onde o user-secrets é carregado). Também dá para passar as variáveis
 direto pelo ambiente, sem user-secrets.
+
+O RAG precisa estar rodando em `RAG_BASE_URL` com `RAG_QUERY_ENABLED=true` e a mesma
+`CSHARP_RAG_TOKEN`. Sem o RAG, `/ready` responde 503 e o ask responde 503.
 
 - Documento OpenAPI: `http://localhost:8081/openapi/v1.json`
 - Swagger UI: `http://localhost:8081/swagger`. Para testar `POST /api/chat/ask`:
@@ -85,7 +87,7 @@ curl -i http://localhost:8081/health
 curl -i -X POST http://localhost:8081/api/chat/ask \
   -H "Content-Type: application/json" -d '{"question":"Qual é a política de férias?"}'
 
-# Com token válido (obtido no login do backend Java) → 501 por enquanto
+# Com token válido (obtido no login do backend Java) → resposta do RAG
 TOKEN="<jwt>"
 curl -i -X POST http://localhost:8081/api/chat/ask \
   -H "Authorization: Bearer $TOKEN" \
@@ -109,7 +111,9 @@ de testes, e rodam no ambiente `Testing` (não leem os seus user-secrets).
 
 ```bash
 docker build -t oraculo-chat-api .
-docker run --rm -p 8081:8081 --read-only -e JWT_SECRET="<chave>" oraculo-chat-api
+docker run --rm -p 8081:8081 --read-only \
+  -e JWT_SECRET="<chave>" -e CSHARP_RAG_TOKEN="<token>" \
+  -e RAG_BASE_URL="http://host.docker.internal:8000" oraculo-chat-api
 ```
 
 - Build com `mcr.microsoft.com/dotnet/sdk:10.0` e runtime `mcr.microsoft.com/dotnet/aspnet:10.0`.
@@ -122,9 +126,45 @@ docker run --rm -p 8081:8081 --read-only -e JWT_SECRET="<chave>" oraculo-chat-ap
 | Método | Rota                              | Auth | Resposta |
 |--------|-----------------------------------|------|----------|
 | GET    | `/health`, `/health/live`         | não  | 200 `{"status":"UP"}` |
-| GET    | `/ready`, `/health/ready`         | não  | 200 `{"status":"UP"}` (ainda não verifica o RAG) |
-| POST   | `/api/chat/ask`                   | JWT  | Corpo `{"question":"..."}` (1 a 4000 caracteres após `trim`). 400 se inválido, 401 sem token válido, **501** "Integração com o RAG pendente". |
+| GET    | `/ready`, `/health/ready`         | não  | 200 `{"status":"UP"}` se o `GET /health` do RAG responder em até 3 s; senão 503. |
+| POST   | `/api/chat/ask`                   | JWT  | Corpo `{"question":"..."}` (1 a 4000 caracteres após `trim`). Ver abaixo. |
 | GET    | `/openapi/v1.json`, `/swagger`    | não  | Documento OpenAPI e Swagger UI. |
+
+### `POST /api/chat/ask`
+
+A pergunta (já com `trim`) vai para `POST {RAG_BASE_URL}/internal/rag/query` com o
+**mesmo JWT** do usuário (`Authorization`) e o header `X-Service-Token`. A resposta 200
+é a do RAG, no mesmo formato (`contracts/RAG_API.md` do rag-service):
+
+```json
+{
+  "query_id": "00000000-0000-4000-8000-000000000003",
+  "status": "answered",
+  "answer": "Abra uma solicitação pelo portal interno.",
+  "sources": [
+    {
+      "source_id": "00000000-0000-4000-8000-000000000001",
+      "source_version_id": "00000000-0000-4000-8000-000000000002",
+      "type": "document",
+      "title": "Manual de acessos",
+      "date": "2026-12-01",
+      "locator": "p. 2"
+    }
+  ],
+  "divergences": []
+}
+```
+
+`status` é `answered`, `conflict` ou `insufficient_evidence` (todos 200).
+
+| Situação                                         | Resposta |
+|--------------------------------------------------|----------|
+| Pergunta inválida                                | 400 (o RAG não é chamado) |
+| Token ausente/inválido ou `sub` não-UUID         | 401 |
+| RAG responde 403 (sem permissão)                 | 403 |
+| RAG fora do ar ou responde 503                   | 503 |
+| RAG não responde em `RAG_TIMEOUT_SECONDS`        | 504 |
+| Outro status do RAG ou JSON fora do contrato     | 502 |
 
 Todos os erros saem em **ProblemDetails** (`application/problem+json`). O 401 não
 revela o motivo técnico da falha (expirado, assinatura, issuer...). Token, header
@@ -132,12 +172,6 @@ revela o motivo técnico da falha (expirado, assinatura, issuer...). Token, head
 
 ## O que falta
 
-- **Cliente do RAG**: encaminhar a pergunta a `POST {RAG_BASE_URL}/internal/rag/query`,
-  repassando o mesmo JWT e o header `X-Service-Token` (`CSHARP_RAG_TOKEN`), com timeout
-  `RAG_TIMEOUT_SECONDS`.
-- **Readiness real**: `/ready` e `/health/ready` passarem a verificar o RAG.
-- **Tratamento de erros do RAG**: mapear timeout / indisponibilidade / erros do RAG em
-  ProblemDetails (502/503/504).
 - **Histórico**: `GET /api/chat/history` (opcional no contrato).
 
 ## Clonar o repositório

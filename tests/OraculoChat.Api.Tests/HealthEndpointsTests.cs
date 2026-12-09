@@ -4,9 +4,51 @@ using OraculoChat.Api.Tests.Infrastructure;
 
 namespace OraculoChat.Api.Tests;
 
-public class HealthEndpointsTests(ChatApiFactory factory) : IClassFixture<ChatApiFactory>
+public class HealthEndpointsTests : IClassFixture<ChatApiFactory>
 {
     private sealed record HealthBody(string Status);
+
+    private readonly ChatApiFactory factory;
+
+    public HealthEndpointsTests(ChatApiFactory factory)
+    {
+        this.factory = factory;
+        factory.Rag.Reset();
+    }
+
+    [Theory]
+    [InlineData("/ready")]
+    [InlineData("/health/ready")]
+    public async Task Ready_RagForaDoAr_Retorna503(string path)
+    {
+        factory.Rag.Responder = (_, _) => throw new HttpRequestException(HttpRequestError.ConnectionError, "recusado");
+
+        var response = await factory.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData("/health")]
+    [InlineData("/health/live")]
+    public async Task Live_RagForaDoAr_Continua200(string path)
+    {
+        factory.Rag.Responder = (_, _) => throw new HttpRequestException(HttpRequestError.ConnectionError, "recusado");
+
+        var response = await factory.CreateClient().GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Ready_ConsultaOHealthDoRag()
+    {
+        await factory.CreateClient().GetAsync("/ready");
+
+        var request = Assert.Single(factory.Rag.Requests);
+        Assert.Equal("/health", request.Path);
+    }
 
     [Theory]
     [InlineData("/health")]

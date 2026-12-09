@@ -91,13 +91,13 @@ public class ChatAskAuthenticationTests(ChatApiFactory factory) : IClassFixture<
     }
 
     [Fact]
-    public async Task TokenValidoHs256_PassaDaAutenticacao_Retorna501()
+    public async Task TokenValidoHs256_PassaDaAutenticacao_Retorna200()
     {
         var token = TestTokens.Create(TestTokens.Secret32, SecurityAlgorithms.HmacSha256);
 
         var response = await PostAskAsync(token);
 
-        await AssertNotImplementedAsync(response);
+        await AssertAnsweredAsync(response);
     }
 
     [Fact]
@@ -141,19 +141,19 @@ public class ChatAskAuthenticationTests(ChatApiFactory factory) : IClassFixture<
     }
 
     [Fact]
-    public async Task TokenValido_Pergunta4000CaracteresComEspacosNasPontas_Retorna501()
+    public async Task TokenValido_Pergunta4000CaracteresComEspacosNasPontas_Retorna200()
     {
         var question = "  " + new string('a', 4000) + "  ";
         var response = await PostAskAsync(TestTokens.Create(), new { question });
-        await AssertNotImplementedAsync(response);
+        await AssertAnsweredAsync(response);
     }
 
-    internal static async Task AssertNotImplementedAsync(HttpResponseMessage response)
+    internal static async Task AssertAnsweredAsync(HttpResponseMessage response)
     {
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("Integração com o RAG pendente", doc.RootElement.GetProperty("detail").GetString());
+        Assert.Equal("answered", doc.RootElement.GetProperty("status").GetString());
     }
 
     private static async Task AssertBadRequestProblemAsync(HttpResponseMessage response)
@@ -168,7 +168,7 @@ public class ChatAskAuthenticationTests(ChatApiFactory factory) : IClassFixture<
 public class ChatAskHs512Tests(ChatApiFactory64 factory) : IClassFixture<ChatApiFactory64>
 {
     [Fact]
-    public async Task TokenValidoHs512_PassaDaAutenticacao_Retorna501()
+    public async Task TokenValidoHs512_PassaDaAutenticacao_Retorna200()
     {
         var client = factory.CreateClient();
         var token = TestTokens.Create(TestTokens.Secret64, SecurityAlgorithms.HmacSha512);
@@ -176,6 +176,6 @@ public class ChatAskHs512Tests(ChatApiFactory64 factory) : IClassFixture<ChatApi
 
         var response = await client.PostAsJsonAsync("/api/chat/ask", new { question = "Olá?" });
 
-        await ChatAskAuthenticationTests.AssertNotImplementedAsync(response);
+        await ChatAskAuthenticationTests.AssertAnsweredAsync(response);
     }
 }
