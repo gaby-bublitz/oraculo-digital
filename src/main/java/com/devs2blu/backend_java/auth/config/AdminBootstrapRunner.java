@@ -9,6 +9,7 @@ import com.devs2blu.backend_java.auth.repository.MembershipRepository;
 import com.devs2blu.backend_java.auth.repository.RoleRepository;
 import com.devs2blu.backend_java.auth.repository.UserRepository;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +27,8 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrapRunner.class);
     private static final UUID DEFAULT_DEPT_ID = UUID.fromString("11111111-1111-4111-8111-111111111101");
     private static final UUID ADMIN_ROLE_ID = UUID.fromString("22222222-2222-4222-8222-222222222201");
+    private static final Pattern STRONG_PASSWORD_PATTERN =
+        Pattern.compile("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,}$");
 
     private final UserRepository userRepository;
     private final DepartmentRepository departmentRepository;
@@ -44,6 +47,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         @Value("${security.bootstrap-admin.email:admin@oraculodigital.local}") String adminEmail,
         @Value("${security.bootstrap-admin.password}") String adminPassword
     ) {
+        validateAdminPassword(adminPassword);
         this.userRepository = userRepository;
         this.departmentRepository = departmentRepository;
         this.roleRepository = roleRepository;
@@ -51,6 +55,19 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         this.passwordEncoder = passwordEncoder;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
+    }
+
+    static void validateAdminPassword(String password) {
+        if (password == null || password.isBlank()) {
+            throw new IllegalStateException(
+                "BOOTSTRAP_ADMIN_PASSWORD deve ser informada quando BOOTSTRAP_ADMIN_ENABLED=true."
+            );
+        }
+        if (!STRONG_PASSWORD_PATTERN.matcher(password).matches()) {
+            throw new IllegalStateException(
+                "BOOTSTRAP_ADMIN_PASSWORD deve ter no minimo 12 caracteres, com maiuscula, minuscula, numero e simbolo."
+            );
+        }
     }
 
     @Override
