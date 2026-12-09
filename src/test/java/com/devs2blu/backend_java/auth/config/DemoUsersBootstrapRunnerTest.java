@@ -48,7 +48,8 @@ class DemoUsersBootstrapRunnerTest {
             roleRepository,
             userRepository,
             membershipRepository,
-            new BCryptPasswordEncoder()
+            new BCryptPasswordEncoder(),
+            "SenhaTesteDemo@2026"
         );
     }
 
@@ -79,6 +80,33 @@ class DemoUsersBootstrapRunnerTest {
         verify(departmentRepository, times(1)).save(any(Department.class));
         verify(userRepository, times(2)).save(any(User.class));
         verify(membershipRepository, times(2)).save(any(Membership.class));
+    }
+
+    @Test
+    void createsDepartmentButSkipsUsersWhenPasswordIsBlank() throws Exception {
+        DemoUsersBootstrapRunner runnerWithoutPassword = new DemoUsersBootstrapRunner(
+            departmentRepository,
+            roleRepository,
+            userRepository,
+            membershipRepository,
+            new BCryptPasswordEncoder(),
+            ""
+        );
+
+        UUID roleId = UUID.fromString("22222222-2222-4222-8222-222222222203");
+        Role colaborador = Role.builder().id(roleId).name("COLABORADOR").build();
+        Department operacoes = Department.builder().id(UUID.randomUUID()).name("Operacoes").active(true).build();
+        Department suporte = Department.builder().id(UUID.randomUUID()).name("Suporte").active(true).build();
+
+        when(roleRepository.findById(roleId)).thenReturn(Optional.of(colaborador));
+        when(departmentRepository.findByNameIgnoreCase("Operacoes")).thenReturn(Optional.of(operacoes));
+        when(departmentRepository.findByNameIgnoreCase("Suporte")).thenReturn(Optional.empty());
+        when(departmentRepository.save(any(Department.class))).thenReturn(suporte);
+
+        runnerWithoutPassword.run(new DefaultApplicationArguments());
+
+        verify(departmentRepository, times(1)).save(any(Department.class));
+        verify(userRepository, never()).save(any());
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.devs2blu.backend_java.auth.repository.MembershipRepository;
 import com.devs2blu.backend_java.auth.repository.RoleRepository;
 import com.devs2blu.backend_java.auth.repository.UserRepository;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -29,19 +30,22 @@ public class DemoUsersBootstrapRunner implements ApplicationRunner {
     private final UserRepository userRepository;
     private final MembershipRepository membershipRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String demoPassword;
 
     public DemoUsersBootstrapRunner(
         DepartmentRepository departmentRepository,
         RoleRepository roleRepository,
         UserRepository userRepository,
         MembershipRepository membershipRepository,
-        PasswordEncoder passwordEncoder
+        PasswordEncoder passwordEncoder,
+        @Value("${security.bootstrap-demo.password:}") String demoPassword
     ) {
         this.departmentRepository = departmentRepository;
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
         this.membershipRepository = membershipRepository;
         this.passwordEncoder = passwordEncoder;
+        this.demoPassword = demoPassword;
     }
 
     @Override
@@ -62,8 +66,12 @@ public class DemoUsersBootstrapRunner implements ApplicationRunner {
                 Department.builder().name("Suporte").active(true).build()
             ));
 
-        ensureDemoUser("Carlos Mendes (Operacoes)", "operacoes@oraculodigital.local", "DemoOraculo@2026", operacoes, colaborador);
-        ensureDemoUser("Juliana Costa (Suporte)", "suporte@oraculodigital.local", "DemoOraculo@2026", suporte, colaborador);
+        if (demoPassword == null || demoPassword.isBlank()) {
+            return;
+        }
+
+        ensureDemoUser("Carlos Mendes (Operacoes)", "operacoes@oraculodigital.local", demoPassword, operacoes, colaborador);
+        ensureDemoUser("Juliana Costa (Suporte)", "suporte@oraculodigital.local", demoPassword, suporte, colaborador);
     }
 
     private void ensureDemoUser(String name, String email, String rawPassword, Department dept, Role role) {

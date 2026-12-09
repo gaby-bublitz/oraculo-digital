@@ -41,6 +41,7 @@ security:
       password: ${BOOTSTRAP_ADMIN_PASSWORD}
     bootstrap-demo:
       enabled: ${BOOTSTRAP_DEMO_ENABLED:true}
+      password: ${BOOTSTRAP_DEMO_PASSWORD:}
 
 services:
   rag:
