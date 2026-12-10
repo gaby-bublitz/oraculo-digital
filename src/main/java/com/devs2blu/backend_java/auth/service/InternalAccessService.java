@@ -33,7 +33,13 @@ public class InternalAccessService {
         }
 
         return membershipRepository.findAuthorizedSourcesByUserId(userId).stream()
-            .map(p -> new AuthorizedSourceResponse(p.getSourceId(), p.getSourceVersionId()))
+            .map(p -> new AuthorizedSourceResponse(
+                p.getSourceId(),
+                p.getSourceVersionId(),
+                p.getType(),
+                p.getTitle(),
+                p.getDate()
+            ))
             .toList();
     }
 }
