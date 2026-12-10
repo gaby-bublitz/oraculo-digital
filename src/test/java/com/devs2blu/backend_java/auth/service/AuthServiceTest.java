@@ -70,10 +70,11 @@ class AuthServiceTest {
             true,
             user.getCreatedAt(),
             List.of(new MembershipSummaryDto(
-                UUID.fromString("11111111-1111-4111-8111-111111111101"),
-                "Engenharia",
-                UUID.fromString("22222222-2222-4222-8222-222222222202"),
-                "TECH_LEAD"
+                    UUID.randomUUID(),
+                    UUID.fromString("11111111-1111-4111-8111-111111111101"),
+                    "Engenharia",
+                    UUID.fromString("22222222-2222-4222-8222-222222222202"),
+                    "TECH_LEAD"
             ))
         );
 
