@@ -4,7 +4,7 @@ Checklist geral (acessos, fluxo de branches, GitLab): ver o repositório `docs` 
 
 ## Específico desta stack
 
-1. Instalar Flutter 3.47 ou superior para atender às dependências do projeto.
+1. Instalar Flutter 3.44 ou superior (Dart 3.12) para atender às dependências do projeto.
 2. Clonar este repositório.
 3. Executar `flutter pub get`, `flutter analyze` e `flutter test` para validar o projeto.
 4. O alvo deste app é Web (`FLUTTER_TARGET=web`). Confirme com a equipe DevOps a versão do Flutter usada na CI antes de habilitar a pipeline.

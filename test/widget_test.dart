@@ -1,150 +1,89 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:frontend_flutter/app/app.dart';
+import 'package:frontend_flutter/app/app_theme.dart';
+import 'package:frontend_flutter/features/inicio/inicio_contract.dart';
+import 'package:frontend_flutter/features/login/login_controller.dart';
+import 'package:frontend_flutter/shared/utils/formatadores.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:frontend_flutter/main.dart';
-
-Future<void> _openDemo(WidgetTester tester) async {
-  await tester.enterText(
-    find.byType(TextFormField).at(0),
-    'pessoa@empresa.com',
-  );
-  await tester.enterText(find.byType(TextFormField).at(1), 'senha-de-teste');
-  await tester.tap(find.text('Entrar'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Abrir demonstração'));
-  await tester.pumpAndSettle();
-}
-
 void main() {
-  testWidgets('shows the sign-in form on a mobile-sized screen', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  setUpAll(() => AppTheme.usarGoogleFonts = false);
 
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
+  group('LoginController (LoginContract)', () {
+    final c = LoginController();
 
-    expect(find.text('Bem-vindo de volta'), findsOneWidget);
-    expect(find.text('Oráculo Digital'), findsNWidgets(2));
-    expect(
-      tester.widget<EditableText>(find.byType(EditableText).at(1)).obscureText,
-      isTrue,
-    );
+    test('valida email', () {
+      expect(c.validarEmail(''), 'Digite seu e-mail');
+      expect(c.validarEmail('abc'), 'Digite um e-mail válido');
+      expect(c.validarEmail('voce@empresa.com'), isNull);
+    });
 
-    await tester.tap(find.byTooltip('Mostrar senha'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<EditableText>(find.byType(EditableText).at(1)).obscureText,
-      isFalse,
-    );
+    test('valida senha', () {
+      expect(c.validarSenha(''), 'Digite sua senha');
+      expect(c.validarSenha('1234567'), isNotNull);
+      expect(c.validarSenha('12345678'), isNull);
+    });
+
+    test('alterna visibilidade da senha', () {
+      expect(c.senhaOculta, isTrue);
+      c.alternarSenhaOculta();
+      expect(c.senhaOculta, isFalse);
+    });
   });
 
-  testWidgets('validates sign-in and opens the demo dashboard', (tester) async {
-    tester.view.physicalSize = const Size(1280, 900);
+  group('formatadores', () {
+    test('números e datas', () {
+      const r = ResumoConhecimento(
+        trechosIndexados: 12400,
+        fontesDisponiveis: 0.98,
+        perguntasRespondidasMes: 342,
+      );
+      expect(r.trechosIndexadosFormatado, '12,4 mil');
+      expect(r.fontesDisponiveisFormatado, '98%');
+      expect(formatarMilhar(12400), '12.400');
+      expect(formatarData(DateTime(2026, 8, 5)), '05 ago. 2026');
+    });
+
+    test('tempo relativo', () {
+      final agora = DateTime(2026, 12, 9, 12);
+      String ha(Duration d) =>
+          formatarTempoRelativo(agora.subtract(d), agora: agora);
+      expect(ha(const Duration(seconds: 10)), 'Agora');
+      expect(ha(const Duration(minutes: 3)), 'Há 3 min');
+      expect(ha(const Duration(hours: 1)), 'Há 1 h');
+      expect(ha(const Duration(days: 2)), 'Há 2 dias');
+    });
+  });
+
+  testWidgets('fluxo completo: login -> telas internas -> sair', (
+    tester,
+  ) async {
+    // Alta o suficiente para a conversa inteira caber sem rolar.
+    tester.view.physicalSize = const Size(1400, 2400);
     tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
-
+    await tester.pumpWidget(const OraculoApp());
     expect(find.text('Bem-vindo de volta'), findsOneWidget);
-    expect(find.text('Email corporativo'), findsOneWidget);
 
-    await tester.tap(find.text('Entrar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Informe seu e-mail.'), findsOneWidget);
-    expect(find.text('Informe sua senha.'), findsOneWidget);
+    // Campos vazios: mostra validação e não navega.
+    await tester.tap(find.text('Entrar   →'));
+    await tester.pump();
+    expect(find.text('Digite seu e-mail'), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextFormField).at(0),
-      'pessoa@empresa.com',
+      'voce@empresa.com',
     );
-    await tester.enterText(find.byType(TextFormField).at(1), 'senha-de-teste');
-    await tester.tap(find.text('Entrar'));
+    await tester.enterText(find.byType(TextFormField).at(1), '12345678');
+    await tester.tap(find.text('Entrar   →'));
     await tester.pumpAndSettle();
-    expect(find.text('Acesso de demonstração'), findsOneWidget);
+    expect(find.text('Visão geral'), findsOneWidget);
+    expect(find.text('12,4 mil'), findsOneWidget);
 
-    await tester.tap(find.text('Abrir demonstração'));
+    // Sair volta para o login.
+    await tester.tap(find.byTooltip('Sair'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Pergunte.'), findsOneWidget);
-    expect(find.text('O que você precisa saber?'), findsOneWidget);
-
-    await tester.tap(find.text('Fazer uma pergunta'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Operações & Produto'), findsOneWidget);
-    expect(find.text('RESPOSTA DO ORÁCULO'), findsOneWidget);
-  });
-
-  testWidgets('publishes knowledge only after required fields are filled', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
-    await _openDemo(tester);
-
-    await tester.tap(find.text('Registrar').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Publicar conhecimento'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Este campo é obrigatório.'), findsNWidgets(2));
-    expect(find.text('Registro pronto para publicar.'), findsNothing);
-
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'Diagnóstico de produção',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'Verifique os logs e compare a última versão publicada.',
-    );
-    await tester.ensureVisible(find.text('Publicar conhecimento'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Publicar conhecimento'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Registro pronto para publicar.'), findsOneWidget);
-  });
-
-  testWidgets('connects a source and filters the team list', (tester) async {
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
-    await _openDemo(tester);
-
-    await tester.tap(find.text('Fontes').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Fontes conectadas'), findsOneWidget);
-
-    await tester.tap(find.text('Conectar nova fonte'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text(
-        'Fonte adicionada. A sincronização ainda não está configurada.',
-      ),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.text('Equipe').first);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Lucas');
-    await tester.pumpAndSettle();
-
-    expect(find.text('Lucas Rocha'), findsOneWidget);
-    expect(find.text('Ana Costa'), findsNothing);
+    expect(find.text('Bem-vindo de volta'), findsOneWidget);
   });
 }

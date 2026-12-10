@@ -26,7 +26,7 @@ Manuela Frazão de Oliveira.
 
 ## Stack
 
-Flutter Web. As dependências atuais requerem Flutter 3.47 ou superior; alinhe a versão usada na CI com a equipe DevOps antes de habilitar a pipeline. O deploy Web previsto usa Docker + Nginx no mesmo cluster EKS dos backends.
+Flutter Web. As dependências atuais requerem Flutter 3.44 ou superior (Dart 3.12); alinhe a versão usada na CI com a equipe DevOps antes de habilitar a pipeline. O deploy Web previsto usa Docker + Nginx no mesmo cluster EKS dos backends.
 
 ## Clonar o repositório
 
