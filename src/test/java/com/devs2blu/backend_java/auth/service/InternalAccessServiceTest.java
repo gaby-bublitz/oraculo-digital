@@ -11,6 +11,7 @@ import com.devs2blu.backend_java.auth.dto.response.AuthorizedSourceResponse;
 import com.devs2blu.backend_java.auth.repository.MembershipRepository;
 import com.devs2blu.backend_java.auth.repository.MembershipRepository.AuthorizedSourceProjection;
 import com.devs2blu.backend_java.auth.repository.UserRepository;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,8 +55,16 @@ class InternalAccessServiceTest {
         List<AuthorizedSourceResponse> result = internalAccessService.listAuthorizedSources(userId);
 
         assertThat(result).containsExactly(
-            new AuthorizedSourceResponse(sourceId1, versionId1),
-            new AuthorizedSourceResponse(sourceId2, versionId2)
+            new AuthorizedSourceResponse(
+                sourceId1, versionId1,
+                "document", "Procedimento de teste",
+                LocalDate.of(2026, 12, 9)
+            ),
+            new AuthorizedSourceResponse(
+                sourceId2, versionId2,
+                "document", "Procedimento de teste",
+                LocalDate.of(2026, 12, 9)
+            )
         );
         verify(membershipRepository).findAuthorizedSourcesByUserId(userId);
     }
@@ -101,6 +110,9 @@ class InternalAccessServiceTest {
         AuthorizedSourceProjection projection = mock(AuthorizedSourceProjection.class);
         when(projection.getSourceId()).thenReturn(sourceId);
         when(projection.getSourceVersionId()).thenReturn(versionId);
+        when(projection.getType()).thenReturn("document");
+        when(projection.getTitle()).thenReturn("Procedimento de teste");
+        when(projection.getDate()).thenReturn(LocalDate.of(2026, 12, 9));
         return projection;
     }
 }

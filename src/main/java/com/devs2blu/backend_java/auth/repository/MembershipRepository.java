@@ -1,6 +1,7 @@
 package com.devs2blu.backend_java.auth.repository;
 
 import com.devs2blu.backend_java.auth.domain.Membership;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,16 +18,23 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
     interface AuthorizedSourceProjection {
         UUID getSourceId();
         UUID getSourceVersionId();
+        String getType();
+        String getTitle();
+        LocalDate getDate();
     }
 
     @Query(value = """
         SELECT DISTINCT
-            s.id AS sourceId,
-            sv.id AS sourceVersionId
+            s.id AS "sourceId",
+            sv.id AS "sourceVersionId",
+            s.source_type AS "type",
+            s.title AS "title",
+            s.source_date AS "date"
         FROM knowledge.sources s
         INNER JOIN knowledge.source_versions sv
             ON sv.source_id = s.id
            AND sv.is_current = true
+           AND sv.status = 'completed'
         WHERE s.active = true
           AND (
               s.visibility = 'internal'
