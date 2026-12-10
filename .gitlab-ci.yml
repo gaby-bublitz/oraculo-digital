@@ -56,3 +56,19 @@ yaml_lint:
     # Usa a configuração do projeto (.yamllint) — nenhuma regra desligada
     # via flag de linha de comando.
     - yamllint .
+
+helm_validate:
+  stage: validate
+  image: alpine/k8s:1.30.14
+  script:
+    - helm version
+    - helm lint deploy/helm/oraculo
+    - helm lint deploy/helm/oraculo -f deploy/helm/oraculo/values-hml.yaml
+    - helm lint deploy/helm/oraculo -f deploy/helm/oraculo/values-prd.yaml
+    - helm template oraculo deploy/helm/oraculo -f deploy/helm/oraculo/values-hml.yaml > rendered-hml.yaml
+    - helm template oraculo deploy/helm/oraculo -f deploy/helm/oraculo/values-prd.yaml > rendered-prd.yaml
+  artifacts:
+    paths:
+      - rendered-hml.yaml
+      - rendered-prd.yaml
+    expire_in: 7 days

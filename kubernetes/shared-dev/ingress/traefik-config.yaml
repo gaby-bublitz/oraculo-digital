@@ -1,0 +1,56 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    certificatesResolvers:
+      letsencrypt:
+        acme:
+          email: "walquiria65907956@alunos.sc.senac.br"
+          storage: /data/acme.json
+          httpChallenge:
+            entryPoint: web
+
+    additionalArguments:
+      - "--entrypoints.web.http.redirections.entrypoint.to=:443"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
+
+    persistence:
+      enabled: true
+      name: data
+      path: /data
+      size: 1Gi
+      storageClass: oraculo-local-retain
+      accessMode: ReadWriteOnce
+
+    podSecurityContext:
+      fsGroup: 65532
+      fsGroupChangePolicy: OnRootMismatch
+
+    deployment:
+      replicas: 1
+      initContainers:
+        - name: volume-permissions
+          image: docker.io/rancher/mirrored-library-busybox:1.38.0
+          command:
+            - sh
+            - -c
+            - touch /data/acme.json && chmod 600 /data/acme.json
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: data
+              mountPath: /data
+
+    ingressRoute:
+      dashboard:
+        enabled: false

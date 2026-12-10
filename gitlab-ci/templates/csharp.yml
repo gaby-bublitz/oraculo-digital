@@ -1,5 +1,6 @@
 ---
-# Template de pipeline para backend-csharp (ASP.NET Core / dotnet).
+# Template de pipeline para backend-csharp.
+
 validate_csharp:
   stage: validate
   image: mcr.microsoft.com/dotnet/sdk:8.0
@@ -26,11 +27,18 @@ build_csharp:
       - publish/
     expire_in: 7 days
 
+build_container:
+  extends: .build_container
+
 trivy_fs:
   extends: .trivy_fs
+  dependencies: []
 
 trivy_image:
   extends: .trivy_image
-  needs: ["build_csharp"]
-  variables:
-    IMAGE_REF: "$CI_PROJECT_PATH_SLUG:$CI_COMMIT_SHORT_SHA"
+  dependencies:
+    - build_container
+
+secret_detection:
+  extends: .secret_detection
+  dependencies: []
