@@ -12,3 +12,7 @@ appsettings.*.local.json
 # — não fazem parte da documentação do time e nunca devem ser publicadas.
 CLAUDE.md
 CLAUDE.local.md
+
+# Resultados de testes (gerados pela pipeline / localmente)
+TestResults/
+test-results/

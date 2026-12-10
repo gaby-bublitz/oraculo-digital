@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OraculoChat.Api/OraculoChat.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OraculoChat.Api.Tests/OraculoChat.Api.Tests.csproj" />
+  </Folder>
+</Solution>
