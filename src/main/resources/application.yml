@@ -32,18 +32,21 @@ spring:
     baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
 
 security:
-  jwt:
-    secret: ${JWT_SECRET}
-    issuer: ${JWT_ISSUER:oraculo-digital-auth}
-    audience: ${JWT_AUDIENCE:oraculo-digital-services}
-    expiration-ms: ${JWT_EXPIRATION_MS:28800000}
-  internal:
-    rag-java-token: ${RAG_JAVA_TOKEN}
-    java-rag-token: ${JAVA_RAG_TOKEN}
-  bootstrap-admin:
-    enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
-    email: ${BOOTSTRAP_ADMIN_EMAIL:admin@oraculodigital.local}
-    password: ${BOOTSTRAP_ADMIN_PASSWORD}
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: ${JWT_ISSUER:oraculo-digital-auth}
+      audience: ${JWT_AUDIENCE:oraculo-digital-services}
+      expiration-ms: ${JWT_EXPIRATION_MS:28800000}
+    internal:
+      rag-java-token: ${RAG_JAVA_TOKEN}
+      java-rag-token: ${JAVA_RAG_TOKEN}
+    bootstrap-admin:
+      enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+      email: ${BOOTSTRAP_ADMIN_EMAIL:admin@oraculodigital.local}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD}
+    bootstrap-demo:
+      enabled: ${BOOTSTRAP_DEMO_ENABLED:true}
+      password: ${BOOTSTRAP_DEMO_PASSWORD:}
 
 services:
   rag:
