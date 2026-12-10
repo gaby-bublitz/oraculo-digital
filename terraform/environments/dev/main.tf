@@ -52,6 +52,17 @@ resource "aws_route_table_association" "dev" {
 }
 
 resource "aws_security_group" "dev" {
+  dynamic "ingress" {
+    for_each = var.enable_public_web ? toset([80, 443]) : toset([])
+
+    content {
+      description = "Oraculo Digital Web"
+      from_port   = ingress.value
+      to_port     = ingress.value
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  }
 
   dynamic "ingress" {
     for_each = var.ssh_allowed_cidrs
