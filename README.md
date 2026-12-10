@@ -2,17 +2,31 @@
 
 Repositório do frontend Flutter do Grupo 02 (Hackathon SENAC).
 
-## Objetivo
+## Aplicativo
 
-Frontend em Flutter (Web e/ou Mobile — a definir). O problema de negócio ainda não foi apresentado: este repositório ainda não contém telas ou integrações reais — apenas a estrutura de preparação (pipeline de CI/CD e documentação).
+Protótipo responsivo em Flutter Web para o Oráculo Digital. Inclui uma tela de acesso e as páginas Início, Perguntar, Fontes, Registrar, Equipe e Configurações.
+
+A tela de acesso valida os campos e permite abrir o painel de demonstração. Ela não autentica usuários: acesso pelo Google, recuperação de senha e dados das páginas ainda precisam de serviços reais. Respostas, métricas e pessoas exibidas no painel são exemplos.
+
+## Executar e testar
+
+Na raiz deste repositório:
+
+```shell
+flutter pub get
+flutter run -d chrome
+flutter analyze
+flutter test
+flutter build web
+```
 
 ## Equipe responsável
 
 Manuela Frazão de Oliveira.
 
-## Stack prevista
+## Stack
 
-Flutter — alvo (Web, Mobile ou ambos) e versão do SDK a definir assim que o desafio for conhecido. Ver [checklist de decisões](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/checklist-decisoes-desafio.md). Se Web: Docker + Nginx, deploy no mesmo cluster EKS dos backends.
+Flutter Web. As dependências atuais requerem Flutter 3.44 ou superior (Dart 3.12); alinhe a versão usada na CI com a equipe DevOps antes de habilitar a pipeline. O deploy Web previsto usa Docker + Nginx no mesmo cluster EKS dos backends.
 
 ## Clonar o repositório
 
@@ -34,18 +48,22 @@ git push -u origin feature/nome-da-mudanca
 
 Em seguida, abrir um Merge Request para `hml` na UI do GitLab. Depois de validado em homologação, um segundo MR promove `hml` para `main`. Detalhes completos (tipos de branch, Merge Gate, critérios de aprovação) em [estrategia-git.md](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/estrategia-git.md), no repositório `docs`.
 
+## Contrato da API
+
+Telas, endpoints e exemplos de request e response para o backend: abra [docs/contrato-api.html](docs/contrato-api.html) no navegador.
+
 ## Documentação compartilhada
 
 Arquitetura, onboarding, gestão de acessos e restrições da fase atual ficam no repositório [docs](https://gitlab.com/devs2blu-hackathon-grupo-02/docs).
 
 ## Pipeline de CI/CD
 
-O `.gitlab-ci.yml` já inclui os templates reutilizáveis de [devops-infra/gitlab-ci/templates/](https://gitlab.com/devs2blu-hackathon-grupo-02/devops-infra/-/tree/hml/gitlab-ci/templates) (`stages`, `security`, `merge-gate`, `deploy`, `flutter`), mas a pipeline está **intencionalmente bloqueada** (`workflow: rules: when: never`) enquanto não há código de aplicação real — isso evita execuções sobre um repositório vazio.
+O `.gitlab-ci.yml` inclui os templates reutilizáveis de [devops-infra/gitlab-ci/templates/](https://gitlab.com/devs2blu-hackathon-grupo-02/devops-infra/-/tree/hml/gitlab-ci/templates) (`stages`, `security`, `merge-gate`, `deploy`, `flutter`). A pipeline continua **intencionalmente bloqueada** (`workflow: rules: when: never`) até a equipe DevOps confirmar a versão do Flutter, configurar as variáveis de CI e preparar o Merge Gate.
 
-Para reativar a pipeline quando o código real existir: remover o bloco `workflow` no topo do `.gitlab-ci.yml`. Os templates incluídos já estão prontos e não exigem nenhuma outra mudança (ajustar apenas a variável `FLUTTER_TARGET` conforme a decisão Web/Mobile).
+O alvo definido para este aplicativo é Web (`FLUTTER_TARGET=web`). Combine a reativação da pipeline com DevOps; não remova o bloqueio antes de concluir as configurações necessárias.
 
-**Importante:** enquanto a pipeline está bloqueada (nenhum pipeline chega a ser criado), a exigência "Pipelines must succeed before merging can happen" está **desligada** nas configurações do projeto (Settings > Merge requests > Merge checks) — exceção temporária, só para este período sem código de aplicação, para não travar todo Merge Request por falta de pipeline. Ao reativar a pipeline acima, é **obrigatório** também marcar de novo essa opção em Settings > Merge requests > Merge checks, restaurando o Merge Gate obrigatório.
+**Importante:** enquanto a pipeline está bloqueada, a exigência "Pipelines must succeed before merging can happen" está **desligada** nas configurações do projeto (Settings > Merge requests > Merge checks). Ao reativar a pipeline, marque novamente essa opção para restaurar o Merge Gate obrigatório.
 
 ## Status atual
 
-Aguardando a apresentação oficial do desafio. Nenhuma decisão de negócio, plataforma-alvo ou versão de dependência deve ser antecipada — ver [checklist de decisões](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/checklist-decisoes-desafio.md).
+Protótipo visual disponível para revisão. A autenticação, o conteúdo real e as integrações dependem da validação dos requisitos do desafio.
