@@ -87,12 +87,17 @@ Nenhuma credencial real deve ser versionada no Git. Em ambiente local, valores p
 | `INTERNAL_API_KEY` | Token de autenticação entre serviços internos | `internal-dev-token-local` | <br>
 | `AWS_REGION` | Região AWS do bucket S3 | `us-east-1` | <br>
 | `S3_BUCKET_NAME` | Nome do bucket S3 privado de fontes | *(a configurar)* | <br>
-| `RAG_SERVICE_URL` | URL interna do serviço Python RAG | `http://localhost:8000` |
+| `RAG_SERVICE_URL` | URL interna do serviço Python RAG | `http://localhost:8000` | <br>
+| `KNOWLEDGE_DB_USER` | Usuário do schema knowledge | `app_knowledge` | <br>
+| `KNOWLEDGE_DB_PASSWORD` | Senha do usuário `app_knowledge` (obrigatória) | *(sem padrão)* | <br>
+| `AWS_S3_ENDPOINT` | Endpoint S3 alternativo (ex.: MinIO local) | *(vazio)* | <br>
+| `RAG_INGESTION_ENABLED` | Liga a chamada `POST /internal/rag/ingest`; desligada, versões ficam `pending` | `false` | <br>
+| `UPLOAD_MAX_BYTES` | Tamanho máximo de upload | `10485760` (10 MB) |
 
 ## Migrations (Flyway)
 As migrations ficam em `src/main/resources/db/migration/` e respeitam o isolamento de schemas do PostgreSQL 16 (sem foreign keys físicas entre domínios):
 - **`V1__init_auth_schema.sql`** *(Módulo `auth` — Gabrielly)*: Cria o schema `auth` e as tabelas `users`, `departments`, `roles` e `memberships`.
-- **Próximas migrations (`V2__...`)** *(Módulo `knowledge` — Vinicius)*: Criação do schema `knowledge` e das tabelas `sources`, `source_versions` e `source_acl`.
+- **Módulo `knowledge` — Vinicius**: migrations em `src/main/resources/db/knowledge-migration/` (pasta separada de `db/migration`, para o Flyway do auth não lê-las), executadas com o usuário `app_knowledge` e histórico próprio em `knowledge.flyway_schema_history`. `V1__init_knowledge_schema.sql` cria `sources`, `source_versions` e `source_acl` (conforme o dicionário de dados) e concede `SELECT` a `app_auth` (query de fontes autorizadas) e `app_rag`. Se as tabelas já existirem fora do Flyway, use `KNOWLEDGE_FLYWAY_BASELINE_ON_MIGRATE=true`.
 
 ## Endpoints Desenvolvidos e Planejados
 
@@ -108,9 +113,10 @@ As migrations ficam em `src/main/resources/db/migration/` e respeitam o isolamen
 - `GET /internal/access/sources` — Endpoint interno consultado pelo serviço Python RAG para validar os `source_id` autorizados para a identidade *(em desenvolvimento)*.
 
 ### Módulo `knowledge` — Gestão de Fontes (Vinicius)
-- `POST /api/sources/upload` — Upload de documento/chat/e-mail para o S3 e disparo de ingestão no RAG *(em desenvolvimento)*.
-- `GET /api/sources` — Listagem das fontes permitidas e status de indexação *(em desenvolvimento)*.
-- `POST /api/knowledge` — Registro de experiência profissional tácita *(em desenvolvimento)*.
+- `POST /api/sources/upload` — multipart (`file`, `title`, `source_type` document|whatsapp|email, `source_date`, `visibility` internal|restricted, `department_id?`, `acl*` no formato `departmentId:roleId`). Grava o original no S3 privado, cria fonte + versão 1 e solicita ingestão ao RAG. Papéis: ADMIN, TECH_LEAD.
+- `GET /api/sources` — Fontes do usuário (qualquer status) e as autorizadas pelo RBAC, com status de indexação; ADMIN vê todas.
+- `POST /api/knowledge` — JSON (`title`, `content`, `date?`, `visibility?`, `department_id?`, `acl?`): registra experiência profissional (tipo `experience`). Qualquer usuário autenticado.
+- `POST /api/sources/{id}/reindex` e `POST /api/sources/{id}/deactivate` — reenviar a versão mais recente à ingestão; desativar a fonte (ADMIN, TECH_LEAD; dono ou ADMIN).
 
 ## Como Executar e Testar Localmente
 
