@@ -55,6 +55,45 @@ kubectl kustomize kubernetes/overlays/hml
 kubectl kustomize kubernetes/overlays/prd
 ```
 
+### Ambiente local com Kind
+
+No Ubuntu (inclusive via WSL), use Docker ativo, Kind, `kubectl`, Helm,
+OpenSSL e Python 3. O perfil local sobe PostgreSQL, Java e RAG. Para uma
+primeira execução, prepare as imagens a partir dos repositórios irmãos,
+nos commits indicados em `deploy/helm/oraculo/values-local.yaml`:
+
+```bash
+docker build -t localhost/oraculo/api-java:2513baa-security ../backend-java
+docker build -t localhost/oraculo/rag-service:74531c9-security ../rag-service
+```
+
+Se essas imagens já estiverem no Docker, no Podman ou no nó do Kind, o
+script as reaproveita. Execute a partir da raiz de `devops-infra`:
+
+```bash
+bash scripts/setup-kind.sh
+bash scripts/smoke-kind.sh
+```
+
+O setup usa o cluster `devops-app` (ou o nome passado como primeiro
+argumento), instala no namespace `oraculo-local` e gera somente os Secrets
+ausentes. Ele preserva as senhas existentes entre execuções. O smoke test
+verifica rollout, `/health`, `/ready` e uma operação com pgvector. A
+ingestão e a consulta do RAG ficam desabilitadas no perfil local.
+
+### Validação do k3s compartilhado
+
+Na branch `hml`, os manifests de `kubernetes/shared-dev/` usam o namespace
+`oraculo-dev`. Os manifests de PostgreSQL e Ollama precisam estar prontos
+antes do RAG. O script `scripts/deploy-rag.sh` confere o nó, o checksum da
+imagem e as dependências, roda um dry-run no servidor e testa `/health` e
+`/ready` após o deploy.
+
+Antes de executar esse fluxo no servidor, confirme que a migração Alembic
+do RAG foi aplicada no banco. O Deployment e o script de deploy em `hml`
+não executam essa etapa, e o `/ready` exige as tabelas `rag.chunks` e
+`rag.ingestion_jobs`.
+
 ## Observabilidade
 
 `observability/prometheus/` e `observability/grafana/` têm `values.yaml` de exemplo para instalação via Helm — opcional, só quando a capacidade do cluster for validada.

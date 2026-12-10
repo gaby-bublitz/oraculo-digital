@@ -1,6 +1,6 @@
 ---
-# Template de pipeline para backend-java (Spring Boot / Maven).
-# Incluir junto com stages.yml, security.yml, merge-gate.yml e deploy.yml.
+# Template de pipeline para backend-java.
+
 .java_cache: &java_cache
   cache:
     key: "$CI_COMMIT_REF_SLUG-maven"
@@ -9,14 +9,14 @@
 
 validate_java:
   stage: validate
-  image: maven:3.10.2-eclipse-temurin-21
+  image: maven:3.9.9-eclipse-temurin-21-alpine
   <<: *java_cache
   script:
     - mvn -B -Dmaven.repo.local=.m2/repository validate
 
 test_java:
   stage: test
-  image: maven:3.10.2-eclipse-temurin-21
+  image: maven:3.9.9-eclipse-temurin-21-alpine
   <<: *java_cache
   script:
     - mvn -B -Dmaven.repo.local=.m2/repository test
@@ -27,7 +27,7 @@ test_java:
 
 build_java:
   stage: build
-  image: maven:3.10.2-eclipse-temurin-21
+  image: maven:3.9.9-eclipse-temurin-21-alpine
   <<: *java_cache
   script:
     - mvn -B -Dmaven.repo.local=.m2/repository package -DskipTests
@@ -36,11 +36,18 @@ build_java:
       - target/*.jar
     expire_in: 7 days
 
+build_container:
+  extends: .build_container
+
 trivy_fs:
   extends: .trivy_fs
+  dependencies: []
 
 trivy_image:
   extends: .trivy_image
-  needs: ["build_java"]
-  variables:
-    IMAGE_REF: "$CI_PROJECT_PATH_SLUG:$CI_COMMIT_SHORT_SHA"
+  dependencies:
+    - build_container
+
+secret_detection:
+  extends: .secret_detection
+  dependencies: []
