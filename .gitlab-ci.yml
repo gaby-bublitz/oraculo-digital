@@ -5,10 +5,6 @@
 # Para reativar quando houver código real: remover este bloco `workflow`
 # inteiro. Os templates incluídos abaixo (de devops-infra) já estão prontos
 # e não precisam de nenhuma outra mudança para a pipeline voltar a rodar.
-workflow:
-  rules:
-    - when: never
-
 include:
   - project: "devs2blu-hackathon-grupo-02/devops-infra"
     ref: hml
@@ -25,3 +21,79 @@ variables:
   ECR_REGISTRY: "" # preencher com a saída `ecr_repository_urls` do Terraform
   EKS_CLUSTER_NAME: "" # preencher com a saída `eks_cluster_name` do Terraform
   APP_HEALTH_URL: "" # preencher com a URL real de health check após deploy
+
+# CI/CD do MVP - deployment manual no K3s
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "hml"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+validate_java:
+  image: maven:3.9-eclipse-temurin-21
+  rules:
+    - when: on_success
+
+test_java:
+  image: maven:3.9-eclipse-temurin-21
+  rules:
+    - when: on_success
+
+build_java:
+  image: maven:3.9-eclipse-temurin-21
+  script:
+    - mvn -B -Dmaven.repo.local=.m2/repository package -DskipTests
+    - (cd .m2/repository && find . -name '*.pom' -type f -print0 | tar --null -czf "$CI_PROJECT_DIR/maven-poms.tar.gz" -T -)
+  artifacts:
+    paths:
+      - target/*.jar
+      - maven-poms.tar.gz
+    expire_in: 7 days
+  rules:
+    - when: on_success
+
+trivy_fs:
+  dependencies:
+    - build_java
+  before_script:
+    - mkdir -p "$HOME/.m2/repository"
+    - tar -xzf maven-poms.tar.gz -C "$HOME/.m2/repository"
+    - rm maven-poms.tar.gz
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  script:
+    - trivy fs --scanners vuln,secret --exit-code 1 --severity CRITICAL,HIGH --no-progress --format json --output trivy-fs-report.json .
+  rules:
+    - when: on_success
+
+merge_gate:
+  needs:
+    - job: validate_java
+    - job: test_java
+    - job: build_java
+    - job: trivy_fs
+      artifacts: true
+
+# Scan da imagem sera realizado antes do deployment manual.
+trivy_image:
+  rules:
+    - when: never
+
+# EKS/ECR nao utilizados no MVP atual.
+publish:
+  rules:
+    - when: never
+
+deploy_hml:
+  rules:
+    - when: never
+
+deploy_prd:
+  rules:
+    - when: never
+
+smoke_test:
+  rules:
+    - when: never
