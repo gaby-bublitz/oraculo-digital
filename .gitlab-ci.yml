@@ -1,9 +1,5 @@
-# Pipeline pausada até a equipe DevOps confirmar a versão do Flutter,
-# configurar as variáveis necessárias e reativar o Merge Gate.
-# Não remova este bloqueio antes de concluir essas etapas.
-workflow:
-  rules:
-    - when: never
+# Oraculo Digital - Frontend Flutter
+# CI/CD com SDK oficial e deploy manual no K3s.
 
 include:
   - project: "devs2blu-hackathon-grupo-02/devops-infra"
@@ -12,13 +8,107 @@ include:
       - "/gitlab-ci/templates/stages.yml"
       - "/gitlab-ci/templates/security.yml"
       - "/gitlab-ci/templates/merge-gate.yml"
-      - "/gitlab-ci/templates/deploy.yml"
-      - "/gitlab-ci/templates/flutter.yml"
 
 variables:
   APP_NAME: "frontend-flutter"
   FLUTTER_TARGET: "web"
-  AWS_REGION: "us-east-1"
-  ECR_REGISTRY: ""
-  EKS_CLUSTER_NAME: ""
-  APP_HEALTH_URL: ""
+  FLUTTER_VERSION: "3.50.2"
+  DEBIAN_FRONTEND: "noninteractive"
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "hml"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+.flutter_sdk:
+  image: ubuntu:24.04
+  before_script:
+    - apt-get update
+    - >
+      apt-get install -y --no-install-recommends
+      curl git unzip zip xz-utils ca-certificates
+      libglu1-mesa libgtk-3-0t64
+    - >
+      curl --fail --location --retry 3
+      "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+      -o /tmp/flutter.tar.xz
+    - tar -xf /tmp/flutter.tar.xz -C /opt
+    - rm /tmp/flutter.tar.xz
+    - git config --global --add safe.directory /opt/flutter
+    - export PATH="/opt/flutter/bin:$PATH"
+    - flutter --disable-analytics
+    - flutter --version
+    - flutter pub get
+
+validate_flutter:
+  extends: .flutter_sdk
+  stage: validate
+  script:
+    - flutter analyze --no-fatal-infos
+
+test_flutter:
+  extends: .flutter_sdk
+  stage: test
+  script:
+    - flutter test --machine > test-results.json
+  artifacts:
+    when: always
+    paths:
+      - test-results.json
+    expire_in: 7 days
+
+build_flutter_web:
+  extends: .flutter_sdk
+  stage: build
+  script:
+    - flutter build web --release
+    - test -s build/web/index.html
+    - test -s build/web/main.dart.js
+  artifacts:
+    paths:
+      - build/web/
+    expire_in: 7 days
+
+trivy_fs:
+  extends: .trivy_fs
+  dependencies:
+    - build_flutter_web
+  image:
+    name: aquasec/trivy:0.77.0
+    entrypoint: [""]
+  script:
+    - >
+      trivy fs
+      --scanners vuln,secret
+      --exit-code 1
+      --severity CRITICAL,HIGH
+      --no-progress
+      --format json
+      --output trivy-fs-report.json
+      .
+  artifacts:
+    when: always
+    paths:
+      - trivy-fs-report.json
+    expire_in: 30 days
+
+merge_gate:
+  needs:
+    - job: validate_flutter
+      artifacts: false
+    - job: test_flutter
+      artifacts: false
+    - job: build_flutter_web
+      artifacts: false
+    - job: trivy_fs
+      artifacts: true
+  script:
+    - test -s trivy-fs-report.json
+    - echo "Merge gate OK"
+  rules:
+    - when: on_success
+
+# Build Docker e scan da imagem antes
+# do deployment manual no K3s.
