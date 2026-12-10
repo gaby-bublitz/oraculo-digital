@@ -4,12 +4,12 @@ Checklist geral (acessos, fluxo de branches, GitLab): ver o repositório `docs` 
 
 ## Específico desta stack
 
-1. Instalar Flutter SDK (versão definitiva a confirmar — ver `docs/checklist-decisoes-desafio.md` no repo `docs`).
+1. Instalar Flutter 3.44 ou superior (Dart 3.12) para atender às dependências do projeto.
 2. Clonar este repositório.
-3. `flutter pub get && flutter analyze` para confirmar que o toolchain está correto.
-4. Decidir/confirmar `FLUTTER_TARGET` (web ou mobile) com a equipe DevOps antes de habilitar o job de build no `.gitlab-ci.yml`.
+3. Executar `flutter pub get`, `flutter analyze` e `flutter test` para validar o projeto.
+4. O alvo deste app é Web (`FLUTTER_TARGET=web`). Confirme com a equipe DevOps a versão do Flutter usada na CI antes de habilitar a pipeline.
 5. Criar branch a partir de `hml`: `git checkout hml && git pull && git checkout -b feature/minha-tarefa`.
-6. A pipeline roda automaticamente: validate → test → build (se web) → security. Deploy e smoke test só acontecem após merge em `hml`/`main`, e só se o alvo for Web.
+6. A pipeline permanece bloqueada até a equipe DevOps configurar as variáveis e reativar o Merge Gate. Depois disso, os jobs de validação, teste, build Web e segurança podem ser habilitados.
 
 ## Variáveis de CI pendentes (preencher no projeto GitLab, não no código)
 
