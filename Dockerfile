@@ -18,6 +18,12 @@ RUN dotnet publish src/OraculoChat.Api/OraculoChat.Api.csproj \
 
 # ---- Runtime ----
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       --only-upgrade libc6 libc-bin \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 ENV ASPNETCORE_HTTP_PORTS=8081 \
