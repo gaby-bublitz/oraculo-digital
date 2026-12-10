@@ -4,7 +4,7 @@ Repositório do frontend Flutter do Grupo 02 (Hackathon SENAC).
 
 ## Aplicativo
 
-Protótipo responsivo em Flutter Web para o Oráculo Digital. Inclui uma tela de acesso e as páginas Início, Perguntar, Fontes, Registrar e Equipe.
+Protótipo responsivo em Flutter Web para o Oráculo Digital. Inclui uma tela de acesso e as páginas Início, Perguntar, Fontes, Registrar, Equipe e Configurações.
 
 A tela de acesso valida os campos e permite abrir o painel de demonstração. Ela não autentica usuários: acesso pelo Google, recuperação de senha e dados das páginas ainda precisam de serviços reais. Respostas, métricas e pessoas exibidas no painel são exemplos.
 

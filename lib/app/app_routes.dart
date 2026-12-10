@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../features/configuracoes/configuracoes_page.dart';
 import '../features/equipe/equipe_page.dart';
 import '../features/fontes/fontes_page.dart';
 import '../features/inicio/inicio_page.dart';
@@ -33,6 +34,7 @@ abstract final class AppRoutes {
     fontes: (_) => const FontesPage(),
     registrar: (_) => const RegistrarPage(),
     equipe: (_) => const EquipePage(),
+    configuracoes: (_) => const ConfiguracoesPage(),
   };
 
   /// No Flutter Web a URL do navegador vira a rota inicial (ex.: `/#/inicio`).

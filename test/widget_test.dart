@@ -1,7 +1,10 @@
 import 'package:frontend_flutter/app/app.dart';
 import 'package:frontend_flutter/app/app_theme.dart';
+import 'package:frontend_flutter/data/mock/mock_configuracoes.dart';
 import 'package:frontend_flutter/data/mock/mock_perguntar.dart';
 import 'package:frontend_flutter/data/mock/mock_registrar.dart';
+import 'package:frontend_flutter/data/mock/mock_sessao.dart';
+import 'package:frontend_flutter/features/configuracoes/configuracoes_controller.dart';
 import 'package:frontend_flutter/features/equipe/equipe_contract.dart';
 import 'package:frontend_flutter/features/equipe/equipe_controller.dart';
 import 'package:frontend_flutter/features/fontes/fontes_controller.dart';
@@ -12,6 +15,7 @@ import 'package:frontend_flutter/features/perguntar/perguntar_controller.dart';
 import 'package:frontend_flutter/features/registrar/registrar_contract.dart';
 import 'package:frontend_flutter/features/registrar/registrar_controller.dart';
 import 'package:frontend_flutter/shared/models/tipo_fonte.dart';
+import 'package:frontend_flutter/shared/navigation/app_menu.dart';
 import 'package:frontend_flutter/shared/utils/formatadores.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,6 +145,49 @@ void main() {
       c.mensagemController.text = '   ';
       expect(await c.enviarMensagem(), isFalse);
       expect(c.conversa, isEmpty);
+    });
+  });
+
+  group('ConfiguracoesController (ConfiguracoesContract)', () {
+    setUp(() {
+      MockConfiguracoes.salvas = MockConfiguracoes.padrao;
+    });
+    tearDown(() {
+      MockConfiguracoes.salvas = MockConfiguracoes.padrao;
+      MockSessao.workspace = const Workspace(
+        nome: 'Equipe Produto',
+        ambiente: 'Ambiente de demonstração',
+      );
+    });
+
+    test('alterar marca mudanças e cancelar desfaz', () async {
+      final c = ConfiguracoesController();
+      await c.carregar();
+      expect(c.temAlteracoes, isFalse);
+
+      c.alterar((x) => x.copyWith(loginGoogle: false));
+      c.nomeController.text = 'Equipe Nova';
+      expect(c.temAlteracoes, isTrue);
+      expect(c.configuracoes!.nome, 'Equipe Nova');
+
+      c.descartarAlteracoes();
+      expect(c.temAlteracoes, isFalse);
+      expect(c.nomeController.text, 'Equipe Produto');
+      expect(c.configuracoes!.loginGoogle, isTrue);
+    });
+
+    test('salvar valida o nome e atualiza o workspace do menu', () async {
+      final c = ConfiguracoesController();
+      await c.carregar();
+
+      c.nomeController.text = '  ';
+      expect(await c.salvar(), isFalse);
+
+      c.nomeController.text = '  Equipe Plataforma ';
+      expect(await c.salvar(), isTrue);
+      expect(c.temAlteracoes, isFalse);
+      expect(MockConfiguracoes.salvas.nome, 'Equipe Plataforma');
+      expect(MockSessao.workspace.nome, 'Equipe Plataforma');
     });
   });
 
@@ -321,6 +368,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Compartilhar conhecimento'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, duvida), findsOneWidget);
+
+    // Configurações: muda uma preferência e salva.
+    await tester.tap(find.text('Configurações'));
+    await tester.pumpAndSettle();
+    expect(find.text('Preferências'), findsOneWidget);
+    expect(find.text('Espaço de trabalho'), findsOneWidget);
+    await tester.tap(find.text('Ativado')); // Sinalizar divergências
+    await tester.pump();
+    expect(find.text('Desativado'), findsOneWidget);
+    await tester.tap(find.text('Salvar alterações'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alterações salvas'), findsOneWidget);
+    await tester.tap(find.text('Segurança'));
+    await tester.pump();
+    expect(find.text('Entrar com Google'), findsOneWidget);
 
     // Sair volta para o login.
     await tester.tap(find.byTooltip('Sair'));
