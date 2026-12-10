@@ -5,10 +5,6 @@
 # Para reativar quando houver código real: remover este bloco `workflow`
 # inteiro. Os templates incluídos abaixo (de devops-infra) já estão prontos
 # e não precisam de nenhuma outra mudança para a pipeline voltar a rodar.
-workflow:
-  rules:
-    - when: never
-
 include:
   - project: "devs2blu-hackathon-grupo-02/devops-infra"
     ref: hml
