@@ -8,6 +8,7 @@ public record SourceVersionRecord(
     int version,
     String objectKey,
     String contentHash,
+    String mediaType,
     String status,
     boolean current
 ) {}

@@ -35,7 +35,7 @@ public class SourceService {
     private static final Map<String, Set<String>> ALLOWED_EXTENSIONS = Map.of(
         "document", Set.of("pdf", "txt", "md", "docx"),
         "whatsapp", Set.of("txt"),
-        "email", Set.of("eml", "txt")
+        "email", Set.of("txt")
     );
 
     private final KnowledgeRepository repository;
@@ -82,7 +82,7 @@ public class SourceService {
             throw new IllegalArgumentException("Conteudo obrigatorio.");
         }
         return register(userId, withType(meta, TYPE_EXPERIENCE), "experience.txt",
-            text.getBytes(StandardCharsets.UTF_8), "text/plain; charset=utf-8");
+            text.getBytes(StandardCharsets.UTF_8), "text/plain");
     }
 
     /** Nova solicitacao de ingestao para a versao mais recente (ex.: apos falha ou RAG desabilitado). */
@@ -134,7 +134,7 @@ public class SourceService {
 
         SourceRecord source = new SourceRecord(
             sourceId, meta.title().trim(), meta.type(), meta.date(), userId, meta.departmentId(), meta.visibility(), true);
-        SourceVersionRecord version = new SourceVersionRecord(versionId, sourceId, 1, objectKey, hash, "pending", false);
+        SourceVersionRecord version = new SourceVersionRecord(versionId, sourceId, 1, objectKey, hash, contentType, "pending", false);
         try {
             repository.createSource(source, "restricted".equals(meta.visibility()) ? meta.acl() : List.of(), version);
         } catch (RuntimeException ex) {
@@ -222,8 +222,7 @@ public class SourceService {
         return switch (extension) {
             case "pdf" -> "application/pdf";
             case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            case "eml" -> "message/rfc822";
-            default -> "text/plain; charset=utf-8";
+            default -> "text/plain";
         };
     }
 

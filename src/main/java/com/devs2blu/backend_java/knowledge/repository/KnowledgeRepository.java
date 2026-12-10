@@ -97,14 +97,15 @@ public class KnowledgeRepository {
     private void insertVersion(SourceVersionRecord v) {
         jdbc.sql("""
             INSERT INTO knowledge.source_versions
-                (id, source_id, version, object_key, content_hash, status, is_current)
-            VALUES (:id, :sourceId, :version, :objectKey, :hash, :status, FALSE)
+                (id, source_id, version, object_key, content_hash, media_type, status, is_current)
+            VALUES (:id, :sourceId, :version, :objectKey, :hash, :mediaType, :status, FALSE)
             """)
             .param("id", v.id())
             .param("sourceId", v.sourceId())
             .param("version", v.version())
             .param("objectKey", v.objectKey())
             .param("hash", v.contentHash())
+            .param("mediaType", v.mediaType())
             .param("status", v.status())
             .update();
     }
@@ -149,7 +150,7 @@ public class KnowledgeRepository {
 
     public Optional<SourceVersionRecord> findLatestVersion(UUID sourceId) {
         return jdbc.sql("""
-            SELECT id, source_id, version, object_key, content_hash, status, is_current
+            SELECT id, source_id, version, object_key, content_hash, media_type, status, is_current
             FROM knowledge.source_versions
             WHERE source_id = :sourceId
             ORDER BY version DESC
@@ -162,6 +163,7 @@ public class KnowledgeRepository {
                 rs.getInt("version"),
                 rs.getString("object_key"),
                 rs.getString("content_hash"),
+                rs.getString("media_type"),
                 rs.getString("status"),
                 rs.getBoolean("is_current")
             ))

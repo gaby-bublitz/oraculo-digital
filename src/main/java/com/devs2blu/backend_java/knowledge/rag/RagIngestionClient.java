@@ -52,11 +52,7 @@ public class RagIngestionClient {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of(
                     "source_id", sourceId.toString(),
-                    "source_version_id", sourceVersionId.toString(),
-                    "version", version,
-                    "source_type", sourceType,
-                    "object_key", objectKey,
-                    "content_hash", contentHash
+                    "source_version_id", sourceVersionId.toString()
                 ))
                 .retrieve()
                 .body(Map.class);

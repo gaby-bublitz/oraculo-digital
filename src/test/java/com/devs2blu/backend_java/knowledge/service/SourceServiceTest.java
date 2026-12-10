@@ -74,7 +74,7 @@ class SourceServiceTest {
     void uploadWithRagDisabledKeepsVersionPendingAndNotCurrent() {
         ragReturns("pending");
 
-        SourceResponse response = service.upload(userId, meta("email", "internal", List.of()), "msg.eml", content);
+        SourceResponse response = service.upload(userId, meta("email", "internal", List.of()), "msg.txt", content);
 
         assertThat(response.status()).isEqualTo("pending");
         assertThat(response.current()).isFalse();
@@ -136,7 +136,7 @@ class SourceServiceTest {
         SourceResponse response = service.registerExperience(userId, meta("ignored", "internal", List.of()), "Aprendi X");
 
         assertThat(response.type()).isEqualTo("experience");
-        verify(storage).put(anyString(), any(), eq("text/plain; charset=utf-8"));
+        verify(storage).put(anyString(), any(), eq("text/plain"));
     }
 
     @Test
