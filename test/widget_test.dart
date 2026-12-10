@@ -1,11 +1,16 @@
 import 'package:frontend_flutter/app/app.dart';
 import 'package:frontend_flutter/app/app_theme.dart';
 import 'package:frontend_flutter/data/mock/mock_perguntar.dart';
+import 'package:frontend_flutter/data/mock/mock_registrar.dart';
+import 'package:frontend_flutter/features/equipe/equipe_contract.dart';
+import 'package:frontend_flutter/features/equipe/equipe_controller.dart';
 import 'package:frontend_flutter/features/fontes/fontes_controller.dart';
 import 'package:frontend_flutter/features/inicio/inicio_contract.dart';
 import 'package:frontend_flutter/features/login/login_controller.dart';
 import 'package:frontend_flutter/features/perguntar/perguntar_contract.dart';
 import 'package:frontend_flutter/features/perguntar/perguntar_controller.dart';
+import 'package:frontend_flutter/features/registrar/registrar_contract.dart';
+import 'package:frontend_flutter/features/registrar/registrar_controller.dart';
 import 'package:frontend_flutter/shared/models/tipo_fonte.dart';
 import 'package:frontend_flutter/shared/utils/formatadores.dart';
 import 'package:flutter/material.dart';
@@ -158,6 +163,71 @@ void main() {
     });
   });
 
+  group('RegistrarController (RegistrarContract)', () {
+    test('valida os campos', () {
+      final c = RegistrarController();
+      expect(c.validarTitulo(''), isNotNull);
+      expect(c.validarTitulo('Deploy'), isNull);
+      expect(c.validarCategoria(null), isNotNull);
+      expect(c.validarConhecimento('curto'), isNotNull);
+      expect(c.validarPublico(null), isNotNull);
+      expect(c.revisao?.dias, 90); // revisão padrão
+    });
+
+    test('rascunho exige só o título e reaproveita o mesmo registro', () async {
+      final c = RegistrarController();
+      expect(await c.salvarRascunho(), isNull);
+
+      c.tituloController.text = 'Como fazer deploy';
+      final primeiro = await c.salvarRascunho();
+      final segundo = await c.salvarRascunho();
+      expect(primeiro!.status, StatusRegistro.rascunho);
+      expect(segundo!.id, primeiro.id);
+      expect(c.rascunhoSalvoEm, isNotNull);
+    });
+
+    test('publicar exige tudo, salva e limpa o formulário', () async {
+      final c = RegistrarController();
+      c.tituloController.text = 'Como fazer deploy';
+      expect(await c.publicar(), isNull);
+
+      c.selecionarCategoria(c.categorias.first);
+      c.selecionarPublico(c.publicos.first);
+      c.conhecimentoController.text = '1. Abra a PR. 2. Aguarde os testes.';
+      final registro = await c.publicar();
+
+      expect(registro!.status, StatusRegistro.publicado);
+      expect(MockRegistrar.registros.map((r) => r.id), contains(registro.id));
+      expect(c.tituloController.text, isEmpty);
+      expect(c.categoria, isNull);
+    });
+  });
+
+  group('EquipeController (EquipeContract)', () {
+    test('carrega e convida uma pessoa', () async {
+      final c = EquipeController();
+      await c.carregar();
+      expect(c.membros, hasLength(5));
+      expect(c.resumo!.pessoasNoEspaco, 12);
+
+      expect(c.validarEmailConvite('x'), 'Digite um e-mail válido');
+      expect(
+        c.validarEmailConvite('INTEGRANTE01@empresa.com'),
+        'Essa pessoa já faz parte do espaço',
+      );
+
+      final ok = await c.convidar(
+        email: 'nova@empresa.com',
+        grupo: 'Engenharia',
+        papel: PapelMembro.editor,
+      );
+      expect(ok, isTrue);
+      expect(c.membros.last.situacao, SituacaoMembro.conviteEnviado);
+      expect(c.resumo!.pessoasNoEspaco, 13);
+      expect(c.resumo!.convitesPendentes, 3);
+    });
+  });
+
   testWidgets('fluxo completo: login -> telas internas -> sair', (
     tester,
   ) async {
@@ -200,6 +270,28 @@ void main() {
     expect(find.text('12.400'), findsOneWidget);
     expect(find.textContaining('5 de 24 fontes'), findsOneWidget);
 
+    // Menu lateral -> Registrar: publicar vazio mostra validação.
+    await tester.tap(find.text('Registrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Compartilhar conhecimento'), findsOneWidget);
+    await tester.tap(find.text('Publicar conhecimento'));
+    await tester.pump();
+    expect(find.text('Dê um título ao registro'), findsOneWidget);
+    expect(find.text('Escolha uma categoria'), findsOneWidget);
+
+    // Menu lateral -> Equipe: convida uma pessoa pelo diálogo.
+    await tester.tap(find.text('Equipe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pessoas e acesso'), findsOneWidget);
+    expect(find.text('Integrante 01'), findsOneWidget);
+    await tester.tap(find.text('+ Convidar pessoa'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'nova@empresa.com');
+    await tester.tap(find.text('Enviar convite'));
+    await tester.pumpAndSettle();
+    expect(find.text('nova@empresa.com'), findsOneWidget); // linha na tabela
+    expect(find.text('13'), findsOneWidget); // pessoas no espaço
+
     // Pergunta com fontes divergentes (feita pela Início).
     await tester.tap(find.text('Início'));
     await tester.pumpAndSettle();
@@ -223,6 +315,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Transparência também é uma resposta.'), findsOneWidget);
     expect(find.text('Ainda não encontrei essa informação.'), findsOneWidget);
+
+    // "Registrar esta dúvida" abre Registrar com a pergunta como título.
+    await tester.tap(find.text('Registrar esta dúvida'));
+    await tester.pumpAndSettle();
+    expect(find.text('Compartilhar conhecimento'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, duvida), findsOneWidget);
 
     // Sair volta para o login.
     await tester.tap(find.byTooltip('Sair'));

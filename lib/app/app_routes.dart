@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../features/equipe/equipe_page.dart';
 import '../features/fontes/fontes_page.dart';
 import '../features/inicio/inicio_page.dart';
 import '../features/login/login_page.dart';
 import '../features/perguntar/perguntar_page.dart';
+import '../features/registrar/registrar_page.dart';
 
 /// Rotas nomeadas do app. Use sempre as constantes daqui:
 /// `Navigator.pushNamed(context, AppRoutes.inicio)`.
@@ -29,6 +31,8 @@ abstract final class AppRoutes {
     inicio: (_) => const InicioPage(),
     perguntar: (_) => const PerguntarPage(),
     fontes: (_) => const FontesPage(),
+    registrar: (_) => const RegistrarPage(),
+    equipe: (_) => const EquipePage(),
   };
 
   /// No Flutter Web a URL do navegador vira a rota inicial (ex.: `/#/inicio`).
