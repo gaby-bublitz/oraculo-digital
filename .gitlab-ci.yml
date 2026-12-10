@@ -42,10 +42,24 @@ test_java:
 
 build_java:
   image: maven:3.9-eclipse-temurin-21
+  script:
+    - mvn -B -Dmaven.repo.local=.m2/repository package -DskipTests
+    - (cd .m2/repository && find . -name '*.pom' -type f -print0 | tar --null -czf "$CI_PROJECT_DIR/maven-poms.tar.gz" -T -)
+  artifacts:
+    paths:
+      - target/*.jar
+      - maven-poms.tar.gz
+    expire_in: 7 days
   rules:
     - when: on_success
 
 trivy_fs:
+  dependencies:
+    - build_java
+  before_script:
+    - mkdir -p "$HOME/.m2/repository"
+    - tar -xzf maven-poms.tar.gz -C "$HOME/.m2/repository"
+    - rm maven-poms.tar.gz
   image:
     name: aquasec/trivy:latest
     entrypoint: [""]
