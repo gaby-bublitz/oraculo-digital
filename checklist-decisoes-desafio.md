@@ -1,5 +1,7 @@
 # Checklist de decisões — quando o desafio for apresentado
 
+> Atualização de 08/12/2026: Checklist histórico anterior à apresentação do desafio. Consultar os requisitos e a arquitetura atual.
+
 Decisões que dependem do problema de negócio e que **não** devem ser antecipadas. Preencher assim que o desafio for conhecido.
 
 ## Arquitetura

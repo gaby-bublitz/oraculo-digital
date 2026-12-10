@@ -1,5 +1,7 @@
 # Arquitetura prevista
 
+> Atualização de 08/12/2026: Documento histórico da fase de preparação. Consultar [arquitetura-atual.md](arquitetura-atual.md) para a arquitetura atual.
+
 Visão preliminar — será ajustada quando o desafio de negócio for apresentado. Nada aqui é definitivo.
 
 ## Aplicações

@@ -7,7 +7,7 @@ Para cada integrante que recebe acesso de escrita ao grupo GitLab (lembrando o l
 - [ ] Confirmar qual(is) repositório(s) vai usar (`backend-java`, `backend-csharp`, `frontend-flutter` ou `devops-infra`).
 - [ ] Receber acesso de escrita no GitLab (DevOps concede, rotativo conforme necessidade).
 - [ ] Clonar o repositório correspondente.
-- [ ] Ler o `CLAUDE.md`/`README.md` do repositório.
+- [ ] Ler o `README.md` do repositório e a [estratégia de branches](estrategia-git.md) e [restrições da fase atual](restricoes-fase-atual.md) neste repositório `docs`.
 - [ ] Confirmar instalação local das ferramentas da própria stack (JDK/Maven, .NET SDK, Flutter SDK, Docker).
 - [ ] Confirmar acesso ao GitLab Runner (se aplicável) e às variáveis de pipeline necessárias.
 
