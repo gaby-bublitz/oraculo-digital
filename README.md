@@ -48,6 +48,10 @@ git push -u origin feature/nome-da-mudanca
 
 Em seguida, abrir um Merge Request para `hml` na UI do GitLab. Depois de validado em homologação, um segundo MR promove `hml` para `main`. Detalhes completos (tipos de branch, Merge Gate, critérios de aprovação) em [estrategia-git.md](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/estrategia-git.md), no repositório `docs`.
 
+## Contrato da API
+
+Telas, endpoints e exemplos de request e response para o backend: abra [docs/contrato-api.html](docs/contrato-api.html) no navegador.
+
 ## Documentação compartilhada
 
 Arquitetura, onboarding, gestão de acessos e restrições da fase atual ficam no repositório [docs](https://gitlab.com/devs2blu-hackathon-grupo-02/docs).
