@@ -95,8 +95,8 @@ class OllamaProvider:
                 "options": {
                     "temperature": 0.1,
                     "num_ctx": 2048,
-                    "num_predict": 300,
-                    "num_thread": 4,
+                    "num_predict": 192,
+                    "num_thread": 2,
                 },
             },
             timeout=300,
@@ -148,8 +148,8 @@ class OllamaProvider:
                 "options": {
                     "temperature": 0.0,
                     "num_ctx": 4096,
-                    "num_predict": 700,
-                    "num_thread": 4,
+                    "num_predict": 256,
+                    "num_thread": 2,
                 },
             },
             timeout=300,
