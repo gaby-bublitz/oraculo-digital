@@ -13,6 +13,7 @@ include:
       - "/gitlab-ci/templates/security.yml"
       - "/gitlab-ci/templates/merge-gate.yml"
       - "/gitlab-ci/templates/deploy.yml"
+      - "/gitlab-ci/templates/build-image.yml"
       - "/gitlab-ci/templates/java.yml"
 
 variables:
@@ -68,13 +69,55 @@ trivy_fs:
   rules:
     - when: on_success
 
+secret_detection:
+  script:
+    - printf '%s\n' '(^|/)\.git(/|$)' > /tmp/trufflehog-exclude.txt
+    - trufflehog filesystem . --fail --no-update --exclude-paths /tmp/trufflehog-exclude.txt
+  rules:
+    - when: on_success
+
 merge_gate:
+  dependencies: null
   needs:
     - job: validate_java
+      artifacts: false
     - job: test_java
+      artifacts: false
     - job: build_java
+      artifacts: false
+    - job: build_container
+      artifacts: false
+    - job: secret_detection
+      artifacts: false
     - job: trivy_fs
       artifacts: true
+  script:
+    - |
+      python - <<'PYTHON'
+      import json
+      from pathlib import Path
+
+      path = Path("trivy-fs-report.json")
+
+      if not path.is_file() or path.stat().st_size == 0:
+          raise SystemExit("Relatorio Trivy FS ausente")
+
+      data = json.loads(path.read_text())
+      results = data.get("Results")
+
+      if not isinstance(results, list) or not results:
+          raise SystemExit("Resultados invalidos")
+
+      for result in results:
+          for vuln in result.get("Vulnerabilities") or []:
+              if vuln.get("Severity") in ("HIGH", "CRITICAL"):
+                  raise SystemExit("Vulnerabilidade bloqueante")
+
+      print("Relatorio Trivy FS aprovado")
+      print("MERGE GATE APROVADO")
+      PYTHON
+  rules:
+    - when: on_success
 
 # Scan da imagem sera realizado antes do deployment manual.
 trivy_image:
