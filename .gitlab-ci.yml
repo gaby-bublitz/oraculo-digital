@@ -69,6 +69,11 @@ trivy_fs:
   rules:
     - when: on_success
 
+secret_detection:
+  script:
+    - printf '%s\n' '(^|/)\.git(/|$)' > /tmp/trufflehog-exclude.txt
+    - trufflehog filesystem . --fail --no-update --exclude-paths /tmp/trufflehog-exclude.txt
+
 merge_gate:
   dependencies: null
   needs:
