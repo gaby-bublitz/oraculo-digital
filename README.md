@@ -12,7 +12,7 @@ Gabrielly Francini Bublitz, Vinicius Siqueira.
 
 ## Stack prevista
 
-Spring Boot / JDK — versão LTS a definir com a equipe (sem CVEs conhecidas) assim que o desafio for conhecido. Ver [checklist de decisões](https://gitlab.com/devs2blu-hackathon-grupo-02/docs/-/blob/hml/checklist-decisoes-desafio.md).
+Spring Boot 4.2.0 / JDK 25 (LTS), conforme o toolchain configurado no Maven, Docker e CI. A escolha de runtime não antecipa decisões de negócio.
 
 ## Clonar o repositório
 
@@ -52,10 +52,10 @@ Aguardando a apresentação oficial do desafio. Nenhuma decisão de negócio, ve
 
 # Oráculo Digital - JAVA + SpringBoot (Grupo 02)
 
-Serviço backend em **Java 21 + Spring Boot 4.2.0** (`com.devs2blu.backend_java`) responsável pela gestão de identidade, autenticação (JWT), controle de acesso (RBAC) e cadastro/armazenamento de fontes de conhecimento do **Oráculo Digital**.
+Serviço backend em **Java 25 + Spring Boot 4.2.0** (`com.devs2blu.backend_java`) responsável pela gestão de identidade, autenticação (JWT), controle de acesso (RBAC) e cadastro/armazenamento de fontes de conhecimento do **Oráculo Digital**.
 
 ## Dependências e Stack
-- **Java 21 (LTS)** & **Spring Boot 4.2.0** (`spring-boot-starter-webmvc`, `validation`, `security`, `data-jpa`, `flyway`, `actuator`)
+- **Java 25 (LTS)** & **Spring Boot 4.2.0** (`spring-boot-starter-webmvc`, `validation`, `security`, `data-jpa`, `flyway`, `actuator`)
 - **JWT:** `io.jsonwebtoken:jjwt` (`0.12.6`)
 - **Armazenamento de Objetos:** AWS SDK for Java v2 (`software.amazon.awssdk:s3` — BOM `2.29.52`)
 - **Banco de Dados:** PostgreSQL 16 + Flyway (`flyway-database-postgresql`)

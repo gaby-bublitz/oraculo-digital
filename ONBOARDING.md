@@ -4,7 +4,7 @@ Checklist geral (acessos, fluxo de branches, GitLab): ver o repositório `docs` 
 
 ## Específico desta stack
 
-1. Instalar JDK (versão definitiva a confirmar — ver `docs/checklist-decisoes-desafio.md` no repo `docs`) e Maven.
+1. Usar JDK 25 (LTS) e Maven 3.10.2 ou compatível; o Maven Wrapper fixa a versão de build.
 2. Clonar este repositório.
 3. `mvn -B validate` para confirmar que o toolchain está correto.
 4. Criar branch a partir de `hml`: `git checkout hml && git pull && git checkout -b feature/minha-tarefa`.

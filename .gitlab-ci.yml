@@ -31,17 +31,17 @@ workflow:
     - when: never
 
 validate_java:
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.10.2-eclipse-temurin-25
   rules:
     - when: on_success
 
 test_java:
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.10.2-eclipse-temurin-25
   rules:
     - when: on_success
 
 build_java:
-  image: maven:3.9-eclipse-temurin-21
+  image: maven:3.10.2-eclipse-temurin-25
   script:
     - mvn -B -Dmaven.repo.local=.m2/repository package -DskipTests
     - (cd .m2/repository && find . -name '*.pom' -type f -print0 | tar --null -czf "$CI_PROJECT_DIR/maven-poms.tar.gz" -T -)
