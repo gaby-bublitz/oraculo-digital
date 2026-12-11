@@ -88,8 +88,8 @@ Nenhuma credencial real deve ser versionada no Git. Em ambiente local, valores p
 | `DB_PASSWORD` | Senha do banco de dados (obrigatória) | *(sem padrão)* | <br>
 | `FLYWAY_ENABLED` | Habilita execução automática das migrations | `true` | <br>
 | `JWT_SECRET` | Chave secreta HMAC-SHA256 (mínimo 32 caracteres) | *(sem padrão)* | <br>
-| `JWT_ISSUER` | Emissor (`iss`) do token JWT | `oraculo-digital-auth` | <br> 
-| `JWT_AUDIENCE` | Audiência (`aud`) do token JWT | `oraculo-digital-services` | <br> 
+| `JWT_ISSUER` | Emissor (`iss`) do token JWT | `oraculo-digital-auth` | <br>
+| `JWT_AUDIENCE` | Audiência (`aud`) do token JWT | `oraculo-digital-services` | <br>
 | `JWT_EXPIRATION_MS` | Tempo de expiração do JWT em milissegundos | `28800000` (8h) | <br>
 | `RAG_JAVA_TOKEN` | Token esperado no header `X-Service-Token` para rotas `/internal/**` | *(sem padrão)* | <br>
 | `JAVA_RAG_TOKEN` | Token enviado pelo Java ao chamar o serviço Python RAG | *(sem padrão)* | <br>
@@ -99,7 +99,7 @@ Nenhuma credencial real deve ser versionada no Git. Em ambiente local, valores p
 | `BOOTSTRAP_DEMO_ENABLED` | Habilita seed idempotente de `Suporte` e contas fictícias da demo | `true` | <br>
 | `BOOTSTRAP_DEMO_PASSWORD` | Senha injetada nas contas fictícias de Operações e Suporte | *(vazio)* | <br>
 | `AWS_REGION` | Região AWS do bucket S3 | `us-east-1` | <br>
-| `S3_BUCKET_NAME` | Nome do bucket S3 privado de fontes | *(a configurar)* | <br> 
+| `S3_BUCKET_NAME` | Nome do bucket S3 privado de fontes | *(a configurar)* | <br>
 | `RAG_SERVICE_URL` | URL interna do serviço Python RAG | `http://localhost:8000` | <br>
 | `KNOWLEDGE_DB_USER` | Usuário do schema `knowledge` | `app_knowledge` | <br>
 | `KNOWLEDGE_DB_PASSWORD` | Senha do usuário `app_knowledge` (obrigatória) | *(sem padrão)* | <br>
