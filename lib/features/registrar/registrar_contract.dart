@@ -17,6 +17,7 @@ class RegistroConhecimento {
     required this.revisao,
     required this.status,
     required this.salvoEm,
+    this.statusApi,
   });
 
   final String id;
@@ -29,6 +30,7 @@ class RegistroConhecimento {
   final OpcaoRevisao? revisao;
   final StatusRegistro status;
   final DateTime salvoEm;
+  final String? statusApi;
 }
 
 /// Contrato da tela Compartilhar conhecimento (rota `/registrar`).

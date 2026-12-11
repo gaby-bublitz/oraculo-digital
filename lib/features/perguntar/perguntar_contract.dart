@@ -10,6 +10,7 @@ class FonteCitada {
     required this.titulo,
     required this.data,
     this.trecho,
+    this.localizador,
   });
 
   final TipoFonte tipo;
@@ -19,11 +20,13 @@ class FonteCitada {
   /// O que a fonte diz, quando a resposta compara fontes
   /// ("Até 2 dias remotos por semana.").
   final String? trecho;
+  final String? localizador;
 
   /// "Atualizado em 05 ago. 2026", "Mensagem de ...", "Enviado em ...".
   String get detalhe => switch (tipo) {
-    TipoFonte.documento => 'Atualizado em ${formatarData(data)}',
+    TipoFonte.documento => 'Fonte de ${formatarData(data)}',
     TipoFonte.conversa => 'Mensagem de ${formatarData(data)}',
+    TipoFonte.experiencia => 'Registrado em ${formatarData(data)}',
     TipoFonte.email => 'Enviado em ${formatarData(data)}',
   };
 }
@@ -52,7 +55,7 @@ final class RespostaComFontes extends RespostaOraculo {
   final DateTime atualizadoEm;
 
   String get nota =>
-      'Fontes acessíveis ao seu perfil · Atualizado em ${formatarData(atualizadoEm)}';
+      'Fontes acessíveis ao seu perfil · Data da fonte mais recente: ${formatarData(atualizadoEm)}';
 }
 
 /// As fontes se contradizem: mostra o que cada uma diz e sugere revisão,

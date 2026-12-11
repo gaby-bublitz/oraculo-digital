@@ -11,6 +11,7 @@ class FonteConhecimento {
     required this.tipo,
     required this.ultimaSincronizacao,
     required this.acesso,
+    this.status = '',
   });
 
   final String id;
@@ -20,6 +21,7 @@ class FonteConhecimento {
 
   /// Quem pode ver a fonte ("Toda a equipe", "Engenharia").
   final String acesso;
+  final String status;
 
   /// "Há 3 min".
   String sincronizacaoFormatada({DateTime? agora}) =>
@@ -49,6 +51,7 @@ class ResumoFontes {
 abstract interface class FontesContract implements Listenable {
   // ---------- Estado ----------
   bool get carregando;
+  String? get erro;
 
   /// `null` até carregar.
   ResumoFontes? get resumo;

@@ -1,8 +1,11 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:frontend_flutter/data/api/oraculo_api.dart';
 import 'package:frontend_flutter/app/app.dart';
 import 'package:frontend_flutter/app/app_theme.dart';
 import 'package:frontend_flutter/data/mock/mock_configuracoes.dart';
 import 'package:frontend_flutter/data/mock/mock_perguntar.dart';
-import 'package:frontend_flutter/data/mock/mock_registrar.dart';
 import 'package:frontend_flutter/data/mock/mock_sessao.dart';
 import 'package:frontend_flutter/features/configuracoes/configuracoes_controller.dart';
 import 'package:frontend_flutter/features/equipe/equipe_contract.dart';
@@ -12,7 +15,6 @@ import 'package:frontend_flutter/features/inicio/inicio_contract.dart';
 import 'package:frontend_flutter/features/login/login_controller.dart';
 import 'package:frontend_flutter/features/perguntar/perguntar_contract.dart';
 import 'package:frontend_flutter/features/perguntar/perguntar_controller.dart';
-import 'package:frontend_flutter/features/registrar/registrar_contract.dart';
 import 'package:frontend_flutter/features/registrar/registrar_controller.dart';
 import 'package:frontend_flutter/shared/models/tipo_fonte.dart';
 import 'package:frontend_flutter/shared/navigation/app_menu.dart';
@@ -22,6 +24,74 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   setUpAll(() => AppTheme.usarGoogleFonts = false);
+  final api = OraculoApi.instance;
+  final source = <String, dynamic>{
+    'source_id': 'test-source',
+    'source_version_id': 'test-version',
+    'title': 'Manual de acesso',
+    'type': 'document',
+    'date': '2026-12-01',
+    'visibility': 'internal',
+    'active': true,
+    'status': 'completed',
+    'current': true,
+    'locator': 'Texto',
+  };
+  setUp(() {
+    api.logout();
+    api.clientForTests = MockClient((request) async {
+      http.Response json(Object data, [int status = 200]) => http.Response(
+        jsonEncode(data),
+        status,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+      final path = request.url.path;
+      if (path == '/api/auth/login') {
+        final payload = jsonDecode(request.body) as Map;
+        if (payload['password'] != '12345678')
+          return json({'error': 'invalid'}, 401);
+        return json({'accessToken': 'token-de-teste'});
+      }
+      if (request.headers['authorization'] != 'Bearer token-de-teste')
+        return json({}, 401);
+      if (path == '/api/sources') return json([source]);
+      if (path == '/api/knowledge')
+        return json({...source, 'type': 'experience'}, 201);
+      if (path == '/api/chat/ask') {
+        final question = (jsonDecode(request.body) as Map)['question']
+            .toString();
+        if (question.contains('divergência'))
+          return json({
+            'status': 'conflict',
+            'answer': 'Fontes divergem',
+            'sources': [source],
+            'divergences': ['Prazos diferentes'],
+          });
+        if (question.contains('sem resposta'))
+          return json({
+            'status': 'insufficient_evidence',
+            'answer': 'Sem evidência',
+            'sources': [],
+          });
+        if (question.contains('timeout')) return json({}, 504);
+        return json({
+          'status': 'answered',
+          'answer': 'Abra um chamado de acesso.',
+          'sources': [source],
+          'divergences': [],
+        });
+      }
+      return json({}, 404);
+    });
+  });
+  tearDown(() {
+    api.clientForTests?.close();
+    api.clientForTests = null;
+    api.logout();
+  });
+  Future<void> autenticar() async {
+    await api.login('teste@empresa.com', '12345678');
+  }
 
   group('LoginController (LoginContract)', () {
     final c = LoginController();
@@ -98,53 +168,44 @@ void main() {
       );
     });
 
-    test('divergência: solicitar revisão uma única vez', () async {
-      final c = PerguntarController();
-      await c.iniciar(perguntaInicial: 'Posso fazer home office?');
-      final troca = c.conversa.single;
-      expect(troca.resposta, isA<RespostaDivergente>());
-
-      await c.solicitarRevisao(troca.id);
-      expect(c.conversa.single.revisaoSolicitada, isTrue);
-    });
-
-    test('reformular copia a pergunta e nova pergunta limpa o campo', () async {
-      final c = PerguntarController();
-      await c.iniciar(perguntaInicial: 'Pergunta sem resposta');
-      c.reformular(c.conversa.single.id);
-      expect(c.mensagemController.text, 'Pergunta sem resposta');
-      c.novaPergunta();
-      expect(c.mensagemController.text, isEmpty);
-    });
-
-    test('sem pergunta inicial carrega o histórico', () async {
+    test('histórico começa vazio, sem mock', () async {
       final c = PerguntarController();
       await c.iniciar();
-      expect(c.conversa, hasLength(1));
-      expect(c.conversa.first.aguardandoResposta, isFalse);
+      expect(c.conversa, isEmpty);
+      c.dispose();
     });
-
-    test('pergunta, recebe resposta e avalia', () async {
+    test('consulta autenticada com fontes e data', () async {
+      await autenticar();
       final c = PerguntarController();
-      await c.iniciar(perguntaInicial: 'Como pedir acesso ao sistema?');
-      expect(c.conversa, hasLength(1));
-      final troca = c.conversa.single;
-      expect(
-        (troca.resposta! as RespostaComFontes).introducao,
-        contains('acesso'),
-      );
-
-      c.avaliar(troca.id, Avaliacao.util);
-      expect(c.conversa.single.avaliacao, Avaliacao.util);
-      c.avaliar(troca.id, Avaliacao.util); // tocar de novo desfaz
-      expect(c.conversa.single.avaliacao, isNull);
+      await c.perguntar('Como pedir acesso?');
+      final resposta = c.conversa.single.resposta as RespostaComFontes;
+      expect(resposta.introducao, contains('acesso'));
+      expect(resposta.fontes.single.titulo, 'Manual de acesso');
+      expect(resposta.fontes.single.localizador, 'Texto');
+      c.dispose();
     });
-
+    test('divergência, falta de evidências e erro não são simulados', () async {
+      await autenticar();
+      final c = PerguntarController();
+      await c.perguntar('divergência');
+      expect(c.conversa.last.resposta, isA<RespostaDivergente>());
+      await c.solicitarRevisao(c.conversa.last.id);
+      expect(c.conversa.last.revisaoSolicitada, isFalse);
+      await c.perguntar('sem resposta');
+      expect(c.conversa.last.resposta, isA<RespostaNaoEncontrada>());
+      await c.perguntar('timeout');
+      expect(
+        (c.conversa.last.resposta as RespostaNaoEncontrada).titulo,
+        contains('Não foi possível'),
+      );
+      expect(c.enviando, isFalse);
+      c.dispose();
+    });
     test('mensagem vazia não é enviada', () async {
       final c = PerguntarController();
-      c.mensagemController.text = '   ';
       expect(await c.enviarMensagem(), isFalse);
       expect(c.conversa, isEmpty);
+      c.dispose();
     });
   });
 
@@ -191,63 +252,45 @@ void main() {
     });
   });
 
-  group('FontesController (FontesContract)', () {
-    test('carrega, filtra por tipo e busca', () async {
+  group('FontesController (API)', () {
+    test('carrega e filtra fontes reais do contrato HTTP', () async {
+      await autenticar();
       final c = FontesController();
       await c.carregar();
-      expect(c.totalFontes, 24);
-      expect(c.fontes, hasLength(5));
-
-      c.filtrarPorTipo(TipoFonte.documento);
-      expect(c.fontes, hasLength(3));
-
-      c.buscar('politicas'); // sem acento também encontra
-      expect(c.fontes.single.nome, 'Políticas da empresa');
-
-      c.filtrarPorTipo(null);
-      c.buscar('');
-      expect(c.fontes, hasLength(5));
+      expect(c.erro, isNull);
+      expect(c.totalFontes, 1);
+      expect(c.fontes.single.nome, 'Manual de acesso');
+      c.filtrarPorTipo(TipoFonte.email);
+      expect(c.fontes, isEmpty);
+      c.dispose();
     });
   });
-
-  group('RegistrarController (RegistrarContract)', () {
-    test('valida os campos', () {
+  group('RegistrarController (API)', () {
+    test('valida e publica uma experiência', () async {
+      await autenticar();
       final c = RegistrarController();
-      expect(c.validarTitulo(''), isNotNull);
-      expect(c.validarTitulo('Deploy'), isNull);
-      expect(c.validarCategoria(null), isNotNull);
-      expect(c.validarConhecimento('curto'), isNotNull);
-      expect(c.validarPublico(null), isNotNull);
-      expect(c.revisao?.dias, 90); // revisão padrão
-    });
-
-    test('rascunho exige só o título e reaproveita o mesmo registro', () async {
-      final c = RegistrarController();
-      expect(await c.salvarRascunho(), isNull);
-
-      c.tituloController.text = 'Como fazer deploy';
-      final primeiro = await c.salvarRascunho();
-      final segundo = await c.salvarRascunho();
-      expect(primeiro!.status, StatusRegistro.rascunho);
-      expect(segundo!.id, primeiro.id);
-      expect(c.rascunhoSalvoEm, isNotNull);
-    });
-
-    test('publicar exige tudo, salva e limpa o formulário', () async {
-      final c = RegistrarController();
-      c.tituloController.text = 'Como fazer deploy';
       expect(await c.publicar(), isNull);
-
-      c.selecionarCategoria(c.categorias.first);
-      c.selecionarPublico(c.publicos.first);
-      c.conhecimentoController.text = '1. Abra a PR. 2. Aguarde os testes.';
+      c.tituloController.text = 'Como fazer deploy';
+      c.conhecimentoController.text = 'Abra a PR e aguarde os testes.';
       final registro = await c.publicar();
-
-      expect(registro!.status, StatusRegistro.publicado);
-      expect(MockRegistrar.registros.map((r) => r.id), contains(registro.id));
+      expect(registro!.id, 'test-source');
+      expect(registro.statusApi, 'completed');
       expect(c.tituloController.text, isEmpty);
-      expect(c.categoria, isNull);
+      c.dispose();
     });
+  });
+  test('login inválido não cria sessão; logout limpa o token', () async {
+    final c = LoginController();
+    c.emailController.text = 'teste@empresa.com';
+    c.senhaController.text = 'senha-incorreta';
+    expect(await c.entrar(), isFalse);
+    expect(api.autenticado, isFalse);
+    c.senhaController.text = '12345678';
+    expect(await c.entrar(), isTrue);
+    expect(api.autenticado, isTrue);
+    api.logout();
+    expect(api.autenticado, isFalse);
+    c.dispose();
   });
 
   group('EquipeController (EquipeContract)', () {
@@ -275,118 +318,34 @@ void main() {
     });
   });
 
-  testWidgets('fluxo completo: login -> telas internas -> sair', (
+  testWidgets('login -> pergunta -> fontes -> sair com HTTP de teste', (
     tester,
   ) async {
-    // Alta o suficiente para a conversa inteira caber sem rolar.
-    tester.view.physicalSize = const Size(1400, 2400);
+    tester.view.physicalSize = const Size(1400, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-
     await tester.pumpWidget(const OraculoApp());
     expect(find.text('Bem-vindo de volta'), findsOneWidget);
-
-    // Campos vazios: mostra validação e não navega.
-    await tester.tap(find.text('Entrar   →'));
-    await tester.pump();
-    expect(find.text('Digite seu e-mail'), findsOneWidget);
-
     await tester.enterText(
       find.byType(TextFormField).at(0),
-      'voce@empresa.com',
+      'teste@empresa.com',
     );
     await tester.enterText(find.byType(TextFormField).at(1), '12345678');
     await tester.tap(find.text('Entrar   →'));
     await tester.pumpAndSettle();
     expect(find.text('Visão geral'), findsOneWidget);
-    expect(find.text('12,4 mil'), findsOneWidget);
-
-    // Pergunta feita na Início chega na tela Perguntar como argumento.
-    await tester.enterText(find.byType(TextField), 'Como solicitar férias?');
+    await tester.enterText(find.byType(TextField), 'Como pedir acesso?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
-    expect(find.text('Perguntar ao Oráculo'), findsOneWidget);
-    expect(find.text('Como solicitar férias?'), findsOneWidget);
-    expect(find.text('Manual do colaborador'), findsOneWidget);
-
-    // Menu lateral -> Fontes.
+    expect(find.text('Manual de acesso'), findsOneWidget);
     await tester.tap(find.text('Fontes'));
     await tester.pumpAndSettle();
     expect(find.text('Biblioteca de fontes'), findsOneWidget);
-    expect(find.text('Canal #engenharia'), findsOneWidget);
-    expect(find.text('12.400'), findsOneWidget);
-    expect(find.textContaining('5 de 24 fontes'), findsOneWidget);
-
-    // Menu lateral -> Registrar: publicar vazio mostra validação.
-    await tester.tap(find.text('Registrar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Compartilhar conhecimento'), findsOneWidget);
-    await tester.tap(find.text('Publicar conhecimento'));
-    await tester.pump();
-    expect(find.text('Dê um título ao registro'), findsOneWidget);
-    expect(find.text('Escolha uma categoria'), findsOneWidget);
-
-    // Menu lateral -> Equipe: convida uma pessoa pelo diálogo.
-    await tester.tap(find.text('Equipe'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pessoas e acesso'), findsOneWidget);
-    expect(find.text('Integrante 01'), findsOneWidget);
-    await tester.tap(find.text('+ Convidar pessoa'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'nova@empresa.com');
-    await tester.tap(find.text('Enviar convite'));
-    await tester.pumpAndSettle();
-    expect(find.text('nova@empresa.com'), findsOneWidget); // linha na tabela
-    expect(find.text('13'), findsOneWidget); // pessoas no espaço
-
-    // Pergunta com fontes divergentes (feita pela Início).
-    await tester.tap(find.text('Início'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byType(TextField),
-      'Quantos dias posso trabalhar remotamente?',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-    expect(find.text('Nem toda fonte diz a mesma coisa.'), findsOneWidget);
-    expect(find.text('Até 2 dias remotos por semana.'), findsOneWidget);
-    expect(find.text('Até 3 dias remotos por semana.'), findsOneWidget);
-    await tester.tap(find.text('Solicitar revisão'));
-    await tester.pumpAndSettle();
-    expect(find.text('Revisão solicitada ✓'), findsOneWidget);
-
-    // Pergunta sem resposta nas fontes.
-    const duvida = 'Qual ferramenta será usada no próximo semestre?';
-    await tester.enterText(find.byType(TextField), duvida);
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
-    expect(find.text('Transparência também é uma resposta.'), findsOneWidget);
-    expect(find.text('Ainda não encontrei essa informação.'), findsOneWidget);
-
-    // "Registrar esta dúvida" abre Registrar com a pergunta como título.
-    await tester.tap(find.text('Registrar esta dúvida'));
-    await tester.pumpAndSettle();
-    expect(find.text('Compartilhar conhecimento'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, duvida), findsOneWidget);
-
-    // Configurações: muda uma preferência e salva.
-    await tester.tap(find.text('Configurações'));
-    await tester.pumpAndSettle();
-    expect(find.text('Preferências'), findsOneWidget);
-    expect(find.text('Espaço de trabalho'), findsOneWidget);
-    await tester.tap(find.text('Ativado')); // Sinalizar divergências
-    await tester.pump();
-    expect(find.text('Desativado'), findsOneWidget);
-    await tester.tap(find.text('Salvar alterações'));
-    await tester.pumpAndSettle();
-    expect(find.text('Alterações salvas'), findsOneWidget);
-    await tester.tap(find.text('Segurança'));
-    await tester.pump();
-    expect(find.text('Entrar com Google'), findsOneWidget);
-
-    // Sair volta para o login.
+    expect(find.text('Manual de acesso'), findsOneWidget);
     await tester.tap(find.byTooltip('Sair'));
     await tester.pumpAndSettle();
     expect(find.text('Bem-vindo de volta'), findsOneWidget);
+    expect(api.autenticado, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

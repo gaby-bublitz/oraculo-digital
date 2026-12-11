@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../app/app_theme.dart';
-import '../../data/mock/mock_sessao.dart';
+import '../../data/api/oraculo_api.dart';
 import '../navigation/app_menu.dart';
 import 'app_sidebar.dart';
 
@@ -42,6 +42,7 @@ class AppShell extends StatelessWidget {
   }
 
   void _sair(BuildContext context) {
+    OraculoApi.instance.logout();
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
   }
 
@@ -56,7 +57,10 @@ class AppShell extends StatelessWidget {
         Widget menu({required bool doDrawer}) => AppSidebar(
           itens: AppMenu.itens,
           selecionado: selecionado,
-          workspace: MockSessao.workspace,
+          workspace: Workspace(
+            nome: OraculoApi.instance.email ?? 'Oráculo Digital',
+            ambiente: 'AWS · ambiente de demonstração',
+          ),
           onSelecionar: (i) =>
               _abrir(context, AppMenu.itens[i], doDrawer: doDrawer),
           onSair: () => _sair(context),

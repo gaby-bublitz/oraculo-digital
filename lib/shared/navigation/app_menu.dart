@@ -26,11 +26,7 @@ abstract final class AppMenu {
     NavItem(numero: '02', titulo: 'Perguntar', rota: AppRoutes.perguntar),
     NavItem(numero: '03', titulo: 'Fontes', rota: AppRoutes.fontes),
     NavItem(numero: '04', titulo: 'Registrar', rota: AppRoutes.registrar),
-    NavItem(numero: '05', titulo: 'Equipe', rota: AppRoutes.equipe),
-    NavItem(
-      numero: '06',
-      titulo: 'Configurações',
-      rota: AppRoutes.configuracoes,
-    ),
+    NavItem(numero: '05', titulo: 'Equipe (em breve)'),
+    NavItem(numero: '06', titulo: 'Configurações (em breve)'),
   ];
 }

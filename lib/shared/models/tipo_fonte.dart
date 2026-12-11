@@ -2,7 +2,8 @@
 enum TipoFonte {
   documento('Documento'),
   conversa('Conversa'),
-  email('E-mail');
+  email('E-mail'),
+  experiencia('Experiência');
 
   const TipoFonte(this.rotulo);
 

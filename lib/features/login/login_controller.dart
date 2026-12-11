@@ -1,11 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import 'login_contract.dart';
+import '../../data/api/oraculo_api.dart';
 
-/// Implementação do [LoginContract].
-///
-/// Ainda não há backend: [entrar] e [entrarComGoogle] simulam a chamada.
-/// Troque o corpo desses métodos pela integração real.
+/// Autenticação real pelo Java.
 class LoginController extends ChangeNotifier implements LoginContract {
   @override
   final TextEditingController emailController = TextEditingController();
@@ -16,6 +14,7 @@ class LoginController extends ChangeNotifier implements LoginContract {
   bool _senhaOculta = true;
   bool _lembrarDeMim = false;
   String? _mensagemErro;
+  bool _descartado = false;
 
   @override
   bool get carregando => _carregando;
@@ -62,8 +61,11 @@ class LoginController extends ChangeNotifier implements LoginContract {
       return false;
     }
     return _autenticar(() async {
-      // TODO: chamar a API de autenticação.
-      await Future<void>.delayed(const Duration(milliseconds: 700));
+      await OraculoApi.instance.login(
+        emailController.text,
+        senhaController.text,
+      );
+      if (!_descartado) senhaController.clear();
       return true;
     });
   }
@@ -71,13 +73,12 @@ class LoginController extends ChangeNotifier implements LoginContract {
   @override
   Future<bool> entrarComGoogle() {
     return _autenticar(() async {
-      // TODO: integrar o login com Google.
-      await Future<void>.delayed(const Duration(milliseconds: 700));
-      return true;
+      throw const ApiException(501, 'Login Google não disponível neste MVP.');
     });
   }
 
   Future<bool> _autenticar(Future<bool> Function() chamada) async {
+    if (_carregando) return false;
     _carregando = true;
     _mensagemErro = null;
     notifyListeners();
@@ -85,17 +86,20 @@ class LoginController extends ChangeNotifier implements LoginContract {
       final ok = await chamada();
       if (!ok) _mensagemErro = 'Email ou senha inválidos';
       return ok;
-    } catch (_) {
-      _mensagemErro = 'Não foi possível entrar. Tente novamente.';
+    } catch (erro) {
+      _mensagemErro = erro is ApiException
+          ? erro.message
+          : 'Não foi possível entrar. Tente novamente.';
       return false;
     } finally {
       _carregando = false;
-      notifyListeners();
+      if (!_descartado) notifyListeners();
     }
   }
 
   @override
   void dispose() {
+    _descartado = true;
     emailController.dispose();
     senhaController.dispose();
     super.dispose();
