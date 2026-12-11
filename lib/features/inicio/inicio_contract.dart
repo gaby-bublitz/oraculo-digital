@@ -6,6 +6,8 @@ class ResumoConhecimento {
     required this.trechosIndexados,
     required this.fontesDisponiveis,
     required this.perguntasRespondidasMes,
+    this.fontesRetornadas,
+    this.fontesIndexadas,
   });
 
   final int trechosIndexados;
@@ -13,6 +15,8 @@ class ResumoConhecimento {
   /// Fração de 0 a 1.
   final double fontesDisponiveis;
   final int perguntasRespondidasMes;
+  final int? fontesRetornadas;
+  final int? fontesIndexadas;
 
   /// 12400 -> "12,4 mil".
   String get trechosIndexadosFormatado {
@@ -36,6 +40,7 @@ abstract interface class InicioContract implements Listenable {
   /// `null` enquanto carrega.
   ResumoConhecimento? get resumo;
   bool get carregandoResumo;
+  String? get erro;
 
   /// Perguntas sugeridas abaixo do campo.
   List<String> get sugestoes;

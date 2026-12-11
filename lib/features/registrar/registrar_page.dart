@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../app/app_theme.dart';
-import '../../shared/utils/formatadores.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/cabecalho_pagina.dart';
 import '../../shared/widgets/cartao.dart';
@@ -46,27 +45,23 @@ class _RegistrarPageState extends State<RegistrarPage> {
     super.dispose();
   }
 
-  Future<void> _salvarRascunho() async {
-    final erro = _controller.validarTitulo(_controller.tituloController.text);
-    if (erro != null) {
-      AppShell.aviso(context, '$erro para salvar o rascunho');
-      return;
-    }
-    final registro = await _controller.salvarRascunho();
-    if (registro != null && mounted) {
-      AppShell.aviso(context, 'Rascunho salvo');
-    }
-  }
-
   Future<void> _publicar() async {
     if (!_formKey.currentState!.validate()) return;
-    final registro = await _controller.publicar();
-    if (registro == null || !mounted) return;
-    setState(() => _versaoFormulario++);
-    AppShell.aviso(
-      context,
-      '"${registro.titulo}" publicado para ${registro.publico}',
-    );
+    try {
+      final registro = await _controller.publicar();
+      if (registro == null || !mounted) return;
+      setState(() => _versaoFormulario++);
+      AppShell.aviso(
+        context,
+        'Registro recebido. Status: ${registro.statusApi ?? "não informado"}',
+      );
+    } catch (e) {
+      if (mounted)
+        AppShell.aviso(
+          context,
+          'Falha ao registrar: $e. Confira a biblioteca antes de repetir.',
+        );
+    }
   }
 
   @override
@@ -197,49 +192,8 @@ class _RegistrarPageState extends State<RegistrarPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: campo(
-                      'Quem pode consultar?',
-                      DropdownButtonFormField<String>(
-                        initialValue: c.publico,
-                        isExpanded: true,
-                        style: estiloCampo,
-                        decoration: decoracao,
-                        hint: const Text(
-                          'Equipe de Engenharia',
-                          style: estiloDica,
-                        ),
-                        items: [
-                          for (final p in c.publicos)
-                            DropdownMenuItem(value: p, child: Text(p)),
-                        ],
-                        onChanged: c.selecionarPublico,
-                        validator: c.validarPublico,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: campo(
-                      'Revisão',
-                      DropdownButtonFormField<OpcaoRevisao>(
-                        initialValue: c.revisao,
-                        isExpanded: true,
-                        style: estiloCampo,
-                        decoration: decoracao,
-                        hint: const Text('A cada 90 dias', style: estiloDica),
-                        items: [
-                          for (final r in c.opcoesRevisao)
-                            DropdownMenuItem(value: r, child: Text(r.rotulo)),
-                        ],
-                        onChanged: c.selecionarRevisao,
-                      ),
-                    ),
-                  ),
-                ],
+              const Text(
+                'Visibilidade interna · registro de experiência. Não inclua informações confidenciais.',
               ),
               const SizedBox(height: 18),
               Wrap(
@@ -247,14 +201,6 @@ class _RegistrarPageState extends State<RegistrarPage> {
                 runSpacing: 10,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  OutlinedButton(
-                    onPressed: c.salvando ? null : _salvarRascunho,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                    ),
-                    child: const Text('Salvar rascunho'),
-                  ),
                   FilledButton(
                     onPressed: c.salvando ? null : _publicar,
                     style: FilledButton.styleFrom(
@@ -270,14 +216,6 @@ class _RegistrarPageState extends State<RegistrarPage> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         color: AppColors.preto,
-                      ),
-                    )
-                  else if (c.rascunhoSalvoEm != null)
-                    Text(
-                      'Rascunho salvo às ${formatarHora(c.rascunhoSalvoEm!)}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textoSuave,
                       ),
                     ),
                 ],

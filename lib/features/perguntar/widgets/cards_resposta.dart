@@ -75,7 +75,7 @@ class CardPensando extends StatelessWidget {
               ),
               SizedBox(width: 12),
               Text(
-                'Consultando as fontes da sua equipe...',
+                'Consultando as fontes… a IA pode levar alguns minutos.',
                 style: TextStyle(fontSize: 13, color: AppColors.textoSuave),
               ),
             ],
@@ -140,6 +140,7 @@ class CardRespostaComFontes extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           _Avaliacao(avaliacao: avaliacao, onAvaliar: onAvaliar),
+          const Text('Avaliação apenas nesta sessão.', style: _estiloNota),
         ],
       ),
     );
@@ -187,12 +188,12 @@ class CardRespostaDivergente extends StatelessWidget {
             runSpacing: 10,
             children: [
               FilledButton(
-                onPressed: revisaoSolicitada ? null : onSolicitarRevisao,
+                onPressed: null,
                 style: _estiloBotaoPrimario,
                 child: Text(
                   revisaoSolicitada
                       ? 'Revisão solicitada ✓'
-                      : 'Solicitar revisão',
+                      : 'Revisão — indisponível',
                 ),
               ),
               OutlinedButton(
@@ -324,6 +325,8 @@ class _CardFonte extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(fonte.detalhe, style: _estiloNota),
+          if (fonte.localizador != null)
+            Text('Local: ${fonte.localizador}', style: _estiloNota),
           if (fonte.trecho != null) ...[
             const SizedBox(height: 14),
             Text(

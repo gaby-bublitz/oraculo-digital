@@ -76,7 +76,10 @@ class _InicioPageState extends State<InicioPage> {
       focusNode: _perguntaFocus,
       onEnviar: _enviarPergunta,
     );
-    final resumo = _CardResumo(resumo: _controller.resumo);
+    final resumo = _CardResumo(
+      resumo: _controller.resumo,
+      erro: _controller.erro,
+    );
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -300,7 +303,8 @@ class _CardPergunta extends StatelessWidget {
 }
 
 class _CardResumo extends StatelessWidget {
-  const _CardResumo({required this.resumo});
+  const _CardResumo({required this.resumo, this.erro});
+  final String? erro;
 
   final ResumoConhecimento? resumo;
 
@@ -313,7 +317,12 @@ class _CardResumo extends StatelessWidget {
         color: AppColors.pretoCard,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: r == null
+      child: erro != null
+          ? Text(
+              'Não foi possível carregar as fontes. $erro',
+              style: const TextStyle(color: Colors.white),
+            )
+          : r == null
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
@@ -340,22 +349,22 @@ class _CardResumo extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  r.trechosIndexadosFormatado,
+                  '${r.fontesRetornadas ?? 0}',
                   style: const TextStyle(color: Colors.white, fontSize: 28),
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'Trechos indexados',
+                  'Fontes ativas retornadas',
                   style: TextStyle(color: Color(0xFFBDBDBD), fontSize: 11),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '${r.fontesDisponiveisFormatado} de fontes disponíveis',
+                  '${r.fontesIndexadas ?? 0} fontes indexadas',
                   style: const TextStyle(color: Colors.white, fontSize: 16),
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  '${r.perguntasRespondidasMes} perguntas respondidas neste mês',
+                  'Dados reais da biblioteca',
                   style: const TextStyle(
                     color: Color(0xFFBDBDBD),
                     fontSize: 11,

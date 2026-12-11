@@ -71,16 +71,10 @@ class _PerguntarPageState extends State<PerguntarPage> {
     _mensagemFocus.requestFocus();
   }
 
-  Future<void> _solicitarRevisao(
-    TrocaConversa troca,
-    RespostaDivergente resposta,
-  ) async {
+  Future<void> _solicitarRevisao(TrocaConversa troca) async {
     await _controller.solicitarRevisao(troca.id);
     if (!mounted) return;
-    AppShell.aviso(
-      context,
-      'Revisão solicitada à ${resposta.responsavelRevisao}',
-    );
+    AppShell.aviso(context, 'Solicitação de revisão indisponível neste MVP');
   }
 
   void _usarSugestao(TrocaConversa troca, SugestaoResposta sugestao) {
@@ -91,7 +85,7 @@ class _PerguntarPageState extends State<PerguntarPage> {
       case SugestaoResposta.consultarFontes:
         Navigator.pushReplacementNamed(context, AppRoutes.fontes);
       case SugestaoResposta.pedirAjuda:
-        Navigator.pushReplacementNamed(context, AppRoutes.equipe);
+        AppShell.aviso(context, 'Procure sua equipe pelos canais internos.');
     }
   }
 
@@ -115,7 +109,7 @@ class _PerguntarPageState extends State<PerguntarPage> {
       final RespostaDivergente r => CardRespostaDivergente(
         resposta: r,
         revisaoSolicitada: troca.revisaoSolicitada,
-        onSolicitarRevisao: () => _solicitarRevisao(troca, r),
+        onSolicitarRevisao: () => _solicitarRevisao(troca),
         onOutraPergunta: _outraPergunta,
       ),
       final RespostaNaoEncontrada r => CardRespostaNaoEncontrada(

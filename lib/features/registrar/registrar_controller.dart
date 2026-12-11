@@ -1,35 +1,35 @@
 import 'package:flutter/widgets.dart';
 
-import '../../data/mock/mock_config.dart';
-import '../../data/mock/mock_registrar.dart';
+import '../../data/api/oraculo_api.dart';
 import 'registrar_contract.dart';
 
-/// Implementação do [RegistrarContract]. Salva no "banco" em memória de
-/// [MockRegistrar].
+/// Registra experiências na API Java.
 class RegistrarController extends ChangeNotifier implements RegistrarContract {
   @override
-  final List<String> categorias = MockRegistrar.categorias;
+  final List<String> categorias = const ['Experiência'];
   @override
-  final List<String> publicos = MockRegistrar.publicos;
+  final List<String> publicos = const ['Interno'];
   @override
-  final List<OpcaoRevisao> opcoesRevisao = MockRegistrar.opcoesRevisao;
+  final List<OpcaoRevisao> opcoesRevisao = const [];
   @override
-  final List<String> dicas = MockRegistrar.dicas;
+  final List<String> dicas = const [
+    'Dê contexto ao assunto',
+    'Escreva passos objetivos',
+    'Inclua referências',
+    'Não inclua dados confidenciais',
+  ];
 
   @override
   final TextEditingController tituloController = TextEditingController();
   @override
   final TextEditingController conhecimentoController = TextEditingController();
 
-  String? _categoria;
-  String? _publico;
-  OpcaoRevisao? _revisao = MockRegistrar.revisaoPadrao;
+  String? _categoria = 'Experiência';
+  String? _publico = 'Interno';
+  OpcaoRevisao? _revisao;
   bool _salvando = false;
   bool _descartado = false;
   DateTime? _rascunhoSalvoEm;
-
-  /// Id do rascunho atual, para salvar de novo no mesmo registro.
-  String? _rascunhoId;
 
   @override
   String? get categoria => _categoria;
@@ -48,6 +48,7 @@ class RegistrarController extends ChangeNotifier implements RegistrarContract {
   String? validarTitulo(String? valor) {
     final titulo = valor?.trim() ?? '';
     if (titulo.isEmpty) return 'Dê um título ao registro';
+    if (titulo.length > 255) return 'Use até 255 caracteres';
     if (titulo.length < 5) return 'Use um título mais descritivo';
     return null;
   }
@@ -107,7 +108,6 @@ class RegistrarController extends ChangeNotifier implements RegistrarContract {
     if (_salvando || validarTitulo(tituloController.text) != null) return null;
     final registro = await _salvar(StatusRegistro.rascunho);
     if (registro != null) {
-      _rascunhoId = registro.id;
       _rascunhoSalvoEm = registro.salvoEm;
       notifyListeners();
     }
@@ -126,35 +126,50 @@ class RegistrarController extends ChangeNotifier implements RegistrarContract {
     _salvando = true;
     notifyListeners();
 
-    // TODO: enviar para a API.
-    await Future<void>.delayed(MockConfig.latencia);
-    if (_descartado) return null;
-
     final agora = DateTime.now();
-    final registro = RegistroConhecimento(
-      id: _rascunhoId ?? 'registro-${agora.microsecondsSinceEpoch}',
-      titulo: tituloController.text.trim(),
-      categoria: _categoria,
-      conteudo: conhecimentoController.text.trim(),
-      publico: _publico,
-      revisao: _revisao,
-      status: status,
-      salvoEm: agora,
-    );
-    MockRegistrar.salvar(registro);
-
-    _salvando = false;
-    notifyListeners();
-    return registro;
+    final titulo = tituloController.text.trim();
+    final conteudo = conhecimentoController.text.trim();
+    try {
+      if (status == StatusRegistro.rascunho) {
+        throw const ApiException(501, 'Rascunho não persistido neste MVP.');
+      }
+      final result = await OraculoApi.instance.registrarConhecimento({
+        'title': titulo,
+        'content': conteudo,
+        'date': agora.toIso8601String().substring(0, 10),
+        'visibility': 'internal',
+      });
+      if (_descartado) return null;
+      if (result is! Map || result['source_id'] == null) {
+        throw const FormatException(
+          'Resposta de registro inesperada; confira a biblioteca.',
+        );
+      }
+      return RegistroConhecimento(
+        id: result['source_id'].toString(),
+        titulo: titulo,
+        categoria: _categoria,
+        conteudo: conteudo,
+        publico: _publico,
+        revisao: _revisao,
+        status: status,
+        salvoEm: agora,
+        statusApi: result['status']?.toString(),
+      );
+    } finally {
+      if (!_descartado) {
+        _salvando = false;
+        notifyListeners();
+      }
+    }
   }
 
   void _limpar() {
     tituloController.clear();
     conhecimentoController.clear();
-    _categoria = null;
-    _publico = null;
-    _revisao = MockRegistrar.revisaoPadrao;
-    _rascunhoId = null;
+    _categoria = 'Experiência';
+    _publico = 'Interno';
+    _revisao = null;
     _rascunhoSalvoEm = null;
     notifyListeners();
   }

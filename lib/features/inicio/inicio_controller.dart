@@ -1,13 +1,16 @@
 import 'package:flutter/widgets.dart';
 
-import '../../data/mock/mock_config.dart';
-import '../../data/mock/mock_inicio.dart';
+import '../../data/api/oraculo_api.dart';
 import 'inicio_contract.dart';
 
-/// Implementação do [InicioContract] com dados mockados.
+/// Implementação do [InicioContract] com dados da API.
 class InicioController extends ChangeNotifier implements InicioContract {
   @override
-  final List<String> sugestoes = MockInicio.sugestoes;
+  final List<String> sugestoes = const [
+    'Como solicitar acesso ao ambiente de testes?',
+    'Qual o prazo de atendimento?',
+    'Quem aprova o acesso?',
+  ];
 
   @override
   final TextEditingController perguntaController = TextEditingController();
@@ -15,6 +18,8 @@ class InicioController extends ChangeNotifier implements InicioContract {
   ResumoConhecimento? _resumo;
   bool _carregandoResumo = false;
   bool _descartado = false;
+  @override
+  String? erro;
 
   @override
   ResumoConhecimento? get resumo => _resumo;
@@ -26,13 +31,28 @@ class InicioController extends ChangeNotifier implements InicioContract {
     _carregandoResumo = true;
     notifyListeners();
 
-    // TODO: trocar o mock pela API.
-    await Future<void>.delayed(MockConfig.latencia);
-    if (_descartado) return;
-
-    _resumo = MockInicio.resumo;
-    _carregandoResumo = false;
-    notifyListeners();
+    erro = null;
+    try {
+      final rows = OraculoApi.sourceRows(await OraculoApi.instance.fontes());
+      if (_descartado) return;
+      final active = rows.where((f) => f['active'] == true).toList();
+      _resumo = ResumoConhecimento(
+        trechosIndexados: 0,
+        fontesDisponiveis: 0,
+        perguntasRespondidasMes: 0,
+        fontesRetornadas: active.length,
+        fontesIndexadas: active
+            .where((f) => f['status'] == 'completed' && f['current'] == true)
+            .length,
+      );
+    } catch (e) {
+      if (!_descartado) erro = e.toString();
+    } finally {
+      if (!_descartado) {
+        _carregandoResumo = false;
+        notifyListeners();
+      }
+    }
   }
 
   @override

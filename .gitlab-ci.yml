@@ -7,7 +7,6 @@ include:
     file:
       - "/gitlab-ci/templates/stages.yml"
       - "/gitlab-ci/templates/security.yml"
-      - "/gitlab-ci/templates/merge-gate.yml"
 
 variables:
   APP_NAME: "frontend-flutter"
@@ -95,6 +94,8 @@ trivy_fs:
     expire_in: 30 days
 
 merge_gate:
+  stage: merge-gate
+  image: python:3.12-slim
   needs:
     - job: validate_flutter
       artifacts: false

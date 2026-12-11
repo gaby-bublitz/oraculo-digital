@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../features/configuracoes/configuracoes_page.dart';
-import '../features/equipe/equipe_page.dart';
+import '../data/api/oraculo_api.dart';
 import '../features/fontes/fontes_page.dart';
 import '../features/inicio/inicio_page.dart';
 import '../features/login/login_page.dart';
@@ -27,14 +26,15 @@ abstract final class AppRoutes {
 
   static const String initial = login;
 
+  static Widget _protegida(WidgetBuilder builder) =>
+      _ProtectedPage(builder: builder);
+
   static final Map<String, WidgetBuilder> routes = {
     login: (_) => const LoginPage(),
-    inicio: (_) => const InicioPage(),
-    perguntar: (_) => const PerguntarPage(),
-    fontes: (_) => const FontesPage(),
-    registrar: (_) => const RegistrarPage(),
-    equipe: (_) => const EquipePage(),
-    configuracoes: (_) => const ConfiguracoesPage(),
+    inicio: (_) => _protegida((_) => const InicioPage()),
+    perguntar: (_) => _protegida((_) => const PerguntarPage()),
+    fontes: (_) => _protegida((_) => const FontesPage()),
+    registrar: (_) => _protegida((_) => const RegistrarPage()),
   };
 
   /// No Flutter Web a URL do navegador vira a rota inicial (ex.: `/#/inicio`).
@@ -56,4 +56,15 @@ abstract final class AppRoutes {
       settings: const RouteSettings(name: login),
     );
   }
+}
+
+class _ProtectedPage extends StatelessWidget {
+  const _ProtectedPage({required this.builder});
+  final WidgetBuilder builder;
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: OraculoApi.instance,
+    builder: (context, _) =>
+        OraculoApi.instance.autenticado ? builder(context) : const LoginPage(),
+  );
 }

@@ -36,11 +36,6 @@ class _LoginPageState extends State<LoginPage> {
     if (ok && mounted) _irParaInicio();
   }
 
-  Future<void> _entrarComGoogle() async {
-    final ok = await _controller.entrarComGoogle();
-    if (ok && mounted) _irParaInicio();
-  }
-
   void _irParaInicio() {
     Navigator.pushReplacementNamed(context, AppRoutes.inicio);
   }
@@ -133,36 +128,9 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              SizedBox(
-                width: 18,
-                height: 18,
-                child: Checkbox(
-                  value: c.lembrarDeMim,
-                  onChanged: (v) => c.alterarLembrarDeMim(v ?? false),
-                  side: const BorderSide(color: AppColors.textoSuave),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => c.alterarLembrarDeMim(!c.lembrarDeMim),
-                  child: const Text(
-                    'Lembrar de mim',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => _emBreve('Recuperar senha'),
-                child: const Text('Esqueceu a senha?'),
-              ),
-            ],
+          const Text(
+            'Sessão temporária: entre novamente ao recarregar a página.',
+            style: TextStyle(fontSize: 11, color: AppColors.textoSecundario),
           ),
           if (c.mensagemErro != null) ...[
             const SizedBox(height: 16),
@@ -204,7 +172,7 @@ class _LoginPageState extends State<LoginPage> {
           ),
           const SizedBox(height: 12),
           OutlinedButton(
-            onPressed: c.carregando ? null : _entrarComGoogle,
+            onPressed: null,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(44),
             ),
@@ -216,7 +184,13 @@ class _LoginPageState extends State<LoginPage> {
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
                 SizedBox(width: 10),
-                Text('Continuar com Google'),
+                Flexible(
+                  child: Text(
+                    'Google indisponível',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
               ],
             ),
           ),
