@@ -4,7 +4,7 @@ Repositório do backend Java do Grupo 02 — **Deployers (EQ2)** (Hackaton +Devs
 
 ## Objetivo
 
-Serviço de backend em **Java 21 + Spring Boot 4.2.0** responsável pela gestão de identidade, autenticação (JWT), controle de acesso por papéis e departamentos (RBAC), autorização interna de fontes para o serviço Python RAG (`/internal/access/sources`) e gestão/armazenamento de fontes de conhecimento (`auth` e `knowledge`).
+Serviço de backend em **Java 25 + Spring Boot 4.2.0** responsável pela gestão de identidade, autenticação (JWT), controle de acesso por papéis e departamentos (RBAC), autorização interna de fontes para o serviço Python RAG (`/internal/access/sources`) e gestão/armazenamento de fontes de conhecimento (`auth` e `knowledge`).
 
 ## Equipe responsável
 
@@ -14,7 +14,7 @@ Vinicius Siqueira (`knowledge` / upload / S3).
 
 ## Stack adotada
 
-- **Linguagem e Framework:** Java 21 (LTS) + Spring Boot 4.2.0
+- **Linguagem e Framework:** Java 25 (LTS) + Spring Boot 4.2.0
 - **Banco de Dados e Migrations:** PostgreSQL 16 + Flyway (schemas isolados `auth` e `knowledge`)
 - **Segurança & Storage:** Spring Security, JWT (`jjwt 0.12.6`), token interno (`X-Service-Token`) e AWS SDK S3 v2
 
@@ -59,10 +59,10 @@ Em integração e validação em homologação (`hml`) - módulos `auth` e `know
 
 # Documentação Oráculo Digital: Java + SpringBoot
 
-Serviço backend em **Java 21 + Spring Boot 4.2.0** (`com.devs2blu.backend_java`) responsável pela gestão de identidade, autenticação (JWT), controle de acesso (RBAC) e cadastro/armazenamento de fontes de conhecimento do **Oráculo Digital**.
+Serviço backend em **Java 25 + Spring Boot 4.2.0** (`com.devs2blu.backend_java`) responsável pela gestão de identidade, autenticação (JWT), controle de acesso (RBAC) e cadastro/armazenamento de fontes de conhecimento do **Oráculo Digital**.
 
 ## Dependências e Stack
-- **Java 21 (LTS)** & **Spring Boot 4.2.0** (`spring-boot-starter-webmvc`, `validation`, `security`, `data-jpa`, `flyway`, `actuator`)
+- **Java 25 (LTS)** & **Spring Boot 4.2.0** (`spring-boot-starter-webmvc`, `validation`, `security`, `data-jpa`, `flyway`, `actuator`)
 - **JWT:** `io.jsonwebtoken:jjwt` (`0.12.6`)
 - **Armazenamento de Objetos:** AWS SDK for Java v2 (`software.amazon.awssdk:s3` — BOM `2.29.52`)
 - **Banco de Dados:** PostgreSQL 16 + Flyway (`flyway-database-postgresql`)
