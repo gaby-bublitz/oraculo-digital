@@ -4,7 +4,7 @@ metadata:
   name: restrict-ec2-metadata
   namespace: oraculo-dev
 spec:
-  podSelector: 
+  podSelector:
     matchExpressions:
       - key: app
         operator: NotIn
