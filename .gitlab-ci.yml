@@ -70,10 +70,14 @@ trivy_fs:
     - when: on_success
 
 merge_gate:
+  dependencies: null
   needs:
     - job: validate_java
+      artifacts: false
     - job: test_java
+      artifacts: false
     - job: build_java
+      artifacts: false
     - job: trivy_fs
       artifacts: true
 
