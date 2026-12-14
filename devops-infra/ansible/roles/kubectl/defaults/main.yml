@@ -1,4 +1,0 @@
----
-# Manter alinhado com eks_kubernetes_version do Terraform.
-kubectl_version: "v1.30.0"
-kubectl_arch: amd64

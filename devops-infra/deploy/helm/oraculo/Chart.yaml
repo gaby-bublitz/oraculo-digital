@@ -1,7 +1,0 @@
----
-apiVersion: v2
-name: oraculo
-description: Oráculo Digital — memória corporativa inteligente (RAG)
-type: application
-version: 0.1.0
-appVersion: "0.1.0"

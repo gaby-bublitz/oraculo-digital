@@ -1,8 +1,0 @@
----
-- name: Provision Oraculo Digital K3s
-  hosts: localhost
-  connection: local
-  become: true
-
-  roles:
-    - k3s
