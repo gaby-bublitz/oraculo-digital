@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrato API Oráculo Digital</title>
+<meta name="claude:search" content="Documento de referência da API REST do app Oráculo Digital, escrito para o desenvolvedor backend. Lista, tela por tela, os endpoints com método, caminho, exemplos de request e response em JSON, erros e notas, além de convenções, regras obrigatórias, valores de enums e pontos em aberto. Parece uma ficha técnica ou referência de API no estilo Swagger/OpenAPI, com faixa azul-cobalto no topo e blocos de código com botão de copiar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: referência técnica para o dev backend, densa e exata
+   IDEA ficha técnica (datasheet) de um componente: cada tela é uma peça e os endpoints são os pinos
+   PICTURE o mapa tela → endpoints logo abaixo do título, cada pino levando ao detalhe
+   COLOUR fundo branco, tinta preta, faixa cobalto #1240e0, zonas #eef2ff para código
+   TYPE Space Grotesk 600 nos títulos e métodos, Inter no texto, JetBrains Mono no código
+   LAYOUT faixa cobalto com título e números; mapa em largura total; seções numa coluna de 1100px; no celular tudo empilha */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e7ebfb);--soft:light-dark(#4a5170,#a3acce);--co:light-dark(#1240e0,#7d97ff);--on-co:light-dark(#fff,#0a0d18);--zone:light-dark(#eef2ff,#121a33);--rule:light-dark(#d6ddf6,#26315a);--strip:light-dark(#1240e0,#0f2a9e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.m,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+code,pre{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+code{font-size:.88em;overflow-wrap:anywhere}
+a{color:var(--co)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.strip{background:var(--strip);color:#fff;padding:clamp(28px,4vw,52px) 0}
+.strip-g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end}
+.strip h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.strip p{margin:0;max-width:62ch;color:#e3e9ff}
+.strip .draft{display:inline-block;margin-bottom:18px;padding:4px 10px;border:1px solid #9fb2ff;border-radius:4px;font-size:13px;color:#fff}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #6f8cf5}
+.figs div{padding:12px 0 4px;border-bottom:1px solid #6f8cf5}
+.fig-n{display:block;font-size:clamp(32px,4vw,44px);line-height:1}
+.figs span:last-child{font-size:13px;color:#dbe3ff}
+.map{padding:clamp(24px,3vw,40px) 0 8px}
+.map h2{margin:0 0 4px}
+.map>.wrap>p{margin:0 0 14px;color:var(--soft)}
+.row{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:16px;padding:12px 0;border-top:1px solid var(--rule);align-items:center}
+.row:last-child{border-bottom:1px solid var(--rule)}
+.row b{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;display:block}
+.row small{color:var(--soft);font-size:13px}
+.pins{display:flex;flex-wrap:wrap;gap:8px}
+.pin{display:inline-flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border:1px solid var(--rule);border-radius:6px;text-decoration:none;color:var(--ink);background:var(--bg)}
+.pin:hover,.pin:focus-visible{border-color:var(--co);outline:none}
+.pin code{font-size:13px}
+.m{display:inline-block;min-width:3.4em;text-align:center;padding:2px 6px;border-radius:4px;font-size:13px;letter-spacing:.02em}
+.m-get{background:var(--zone);color:var(--co);box-shadow:inset 0 0 0 1px var(--co)}
+.m-post{background:var(--co);color:var(--on-co)}
+.m-put{background:var(--ink);color:var(--bg)}
+.toc{position:relative;z-index:2;background:var(--bg);border-bottom:1px solid var(--rule)}
+.toc .wrap{display:flex;gap:18px;overflow-x:auto;padding-block:12px;white-space:nowrap}
+.toc a{flex:none;text-decoration:none;font-size:14px;font-weight:500;color:var(--soft)}
+.toc a:hover{color:var(--co)}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+section{padding:clamp(28px,4vw,48px) 0 8px}
+section>.wrap>h2{font-size:28px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;max-width:30em}
+section>.wrap>p,.lead{max-width:70ch}
+.route{font-size:14px;color:var(--soft);margin:0 0 14px}
+.scroll{overflow-x:auto}
+.tb{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 18px}
+.tb th{text-align:left;font-weight:600;font-size:13px;color:var(--soft);border-bottom:1px solid var(--ink);padding:6px 12px 6px 0}
+.tb td{border-bottom:1px solid var(--rule);padding:8px 12px 8px 0;vertical-align:top}
+.tb td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rules{counter-reset:r;list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+.rules li{counter-increment:r;padding:12px 0 12px 2.4em;border-top:1px solid var(--rule);position:relative}
+.rules li::before{content:counter(r);position:absolute;left:0;top:10px;font:600 20px "Space Grotesk",sans-serif;color:var(--co)}
+.rules b{display:block}
+.ep{border-top:2px solid var(--ink);padding:16px 0 22px;margin-top:18px}
+.ep-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ep-h .path{font-size:17px;font-weight:500}
+.pub{font-size:13px;color:var(--soft);border:1px dashed var(--rule);border-radius:4px;padding:1px 8px}
+.ep-d{margin:8px 0 2px;max-width:75ch}
+.por{margin:0 0 12px;font-size:14px;color:var(--soft)}
+.ep-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-areas:"req res" "err res";gap:4px 24px;align-items:start}
+.ep.wide .ep-b{grid-template-columns:minmax(0,1fr);grid-template-areas:"req" "res" "err"}
+.a-req{grid-area:req}.a-res{grid-area:res}.a-err{grid-area:err}
+.ep h4{font-size:14px;margin:10px 0 6px;color:var(--soft)}
+.code{border:1px solid var(--rule);border-radius:6px;background:var(--zone);margin-bottom:10px}
+.code-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--rule);font-size:13px;font-weight:500}
+.cp{font:500 13px Inter,sans-serif;color:var(--co);background:none;border:1px solid transparent;border-radius:4px;padding:6px 10px;cursor:pointer;min-height:32px}
+.cp:hover,.cp:focus-visible{border-color:var(--co);outline:none}
+pre{margin:0;padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.5}
+.none{font-size:14px;color:var(--soft);margin:4px 0 10px}
+.notes{margin:4px 0 0;padding-left:1.1em;font-size:14px}
+.notes li{margin-bottom:6px}
+.qa{list-style:none;padding:0;margin:8px 0 0}
+.qa li{display:grid;grid-template-columns:2.2em minmax(0,1fr);padding:12px 0;border-top:1px solid var(--rule)}
+.qa li>span{font:600 20px "Space Grotesk",sans-serif;color:var(--co)}
+.qa p{margin:2px 0 0;color:var(--soft);font-size:14px}
+footer{margin-top:40px;padding:22px 0 40px;border-top:1px solid var(--rule);font-size:14px;color:var(--soft)}
+@media(max-width:860px){.ep-b{grid-template-columns:minmax(0,1fr);grid-template-areas:"req" "res" "err"}.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.strip-g{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft);font-size:12px;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="strip">
+  <div class="wrap strip-g">
+    <div>
+      <span class="draft">Rascunho v1 para revisão do backend, 9 dez. 2026</span>
+      <h1>Contrato da API do Oráculo Digital</h1>
+      <p>O front em Flutter Web já tem as 7 telas prontas, rodando com dados mockados exatamente nestes formatos. Para ligar o app de verdade, basta implementar os 15 endpoints abaixo e responder aos pontos em aberto no fim.</p>
+    </div>
+    <div class="figs" aria-label="Resumo">
+      <div><span class="fig-n">15</span><span>endpoints REST</span></div>
+      <div><span class="fig-n">7</span><span>telas</span></div>
+      <div><span class="fig-n">6</span><span>regras obrigatórias</span></div>
+      <div><span class="fig-n">7</span><span>pontos em aberto</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="map">
+  <div class="wrap">
+    <h2>Cada tela chama de 1 a 4 endpoints</h2>
+    <p>Clique num endpoint para ir ao request e response.</p>
+    <div id="mapa"></div>
+  </div>
+</div>
+
+<nav class="toc" aria-label="Seções">
+  <div class="wrap">
+    <a href="#convencoes">Convenções</a>
+    <a href="#regras">Regras obrigatórias</a>
+    <a href="#sessao">Login e menu</a>
+    <a href="#inicio">Início</a>
+    <a href="#perguntar">Perguntar</a>
+    <a href="#fontes">Fontes</a>
+    <a href="#registrar">Registrar</a>
+    <a href="#equipe">Equipe</a>
+    <a href="#configuracoes">Configurações</a>
+    <a href="#valores">Valores fixos</a>
+    <a href="#em-aberto">Pontos em aberto</a>
+  </div>
+</nav>
+
+<main>
+<section id="convencoes">
+  <div class="wrap">
+    <h2>Convenções: JSON, token Bearer e um formato único de erro</h2>
+    <div class="scroll">
+      <table class="tb stack">
+        <thead><tr><th>Item</th><th>Definição</th></tr></thead>
+        <tbody>
+          <tr><td>URL base</td><td><code>https://{host}/api/v1</code>. Host a definir por ambiente (homologação e produção).</td></tr>
+          <tr><td>Formato</td><td>JSON em UTF-8. Campos em camelCase, valores de enum em snake_case minúsculo.</td></tr>
+          <tr><td>Datas</td><td>ISO 8601 em UTC, ex.: <code>2026-08-05T14:30:00Z</code>. O front formata para “05 ago. 2026” e “Há 3 min”.</td></tr>
+          <tr><td>Autenticação</td><td>Header <code>Authorization: Bearer &lt;accessToken&gt;</code> em todas as rotas, menos <code>/auth/login</code>. Um 401 em qualquer rota faz o front voltar para <code>/login</code>.</td></tr>
+          <tr><td>Workspace</td><td>Vem do token. Nenhuma rota recebe <code>workspaceId</code>.</td></tr>
+          <tr><td>IDs</td><td>Strings opacas (ex.: <code>prg_7c41</code>). O front nunca monta nem interpreta IDs.</td></tr>
+          <tr><td>Textos</td><td>Mensagens e textos de resposta chegam em português (ou no <code>idioma</code> do espaço) e são exibidos como vieram.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Todo erro usa o mesmo corpo. <code>mensagem</code> aparece para o usuário. Em <code>campos</code>, cada chave é o nome do campo do request, e o texto aparece embaixo do campo no formulário.</p>
+    <div id="erro-padrao"></div>
+    <div class="scroll">
+      <table class="tb stack">
+        <thead><tr><th>Status</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td class="n">400</td><td>JSON malformado ou tipo errado num campo.</td></tr>
+          <tr><td class="n">401</td><td>Sem token, token vencido ou credenciais erradas.</td></tr>
+          <tr><td class="n">403</td><td>Usuário sem permissão para a ação (papel) ou recurso desativado nas Configurações.</td></tr>
+          <tr><td class="n">404</td><td>Recurso não existe ou não pertence ao usuário ou ao espaço.</td></tr>
+          <tr><td class="n">409</td><td>Conflito com o estado atual (ex.: pessoa já está no espaço).</td></tr>
+          <tr><td class="n">422</td><td>Validação de regra de negócio, sempre com <code>campos</code> quando o erro é de um campo.</td></tr>
+          <tr><td class="n">500, 504</td><td>Falha interna ou Oráculo sem resposta a tempo. O front mostra uma mensagem genérica e permite tentar de novo.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="regras">
+  <div class="wrap">
+    <h2>Seis regras que o backend garante, sem opção de desligar</h2>
+    <p>Na tela Configurações elas aparecem como “Sempre ativo”. Por isso não existem como campo na API: valem sempre.</p>
+    <ol class="rules">
+      <li><b>Permissões das fontes</b>Respostas, listas e contagens usam só fontes que o usuário pode acessar.</li>
+      <li><b>Nunca inventar</b>Sem base nas fontes acessíveis, a resposta é do tipo <code>nao_encontrada</code>. Não existe resposta sem fonte.</li>
+      <li><b>Nada de vazamento</b>Uma resposta <code>nao_encontrada</code> não revela nem insinua que existe fonte restrita sobre o assunto: nem título, nem contagem, nem trecho.</li>
+      <li><b>Fontes e datas sempre</b>Uma resposta <code>com_fontes</code> cita ao menos uma fonte, com data, respeitando <code>respostas.maxFontes</code>.</li>
+      <li><b>Divergência explícita</b>Quando fontes acessíveis se contradizem, a resposta é <code>divergente</code> e traz o trecho de cada uma. O Oráculo não escolhe uma versão.</li>
+      <li><b>Auditoria</b>Registrar quem perguntou, quando e quais fontes foram consultadas em cada resposta.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="sessao">
+  <div class="wrap">
+    <h2>Login e menu: entrada por e-mail e senha, sessão restaurada por /me</h2>
+    <p class="route">Telas: <code>/login</code> e o menu lateral de todas as telas internas</p>
+    <p>A tela de login valida no front o formato do e-mail e a senha com 8 ou mais caracteres, e só então chama a API. O menu lateral mostra o nome do workspace. O botão Sair só apaga o token no front, sem chamar a API.</p>
+    <div class="eps" data-tela="sessao"></div>
+  </div>
+</section>
+
+<section id="inicio">
+  <div class="wrap">
+    <h2>Início: três números e as perguntas sugeridas</h2>
+    <p class="route">Tela: <code>/inicio</code></p>
+    <p>Ao enviar uma pergunta pelo campo da Início, o front abre <code>/perguntar</code> levando o texto. Quem chama <code>POST /perguntas</code> é a tela Perguntar.</p>
+    <div class="eps" data-tela="inicio"></div>
+  </div>
+</section>
+
+<section id="perguntar">
+  <div class="wrap">
+    <h2>Perguntar: uma pergunta, três tipos de resposta</h2>
+    <p class="route">Tela: <code>/perguntar</code></p>
+    <p>O campo <code>resposta.tipo</code> decide o card da tela:</p>
+    <ul>
+      <li><code>com_fontes</code>: passos e fontes.</li>
+      <li><code>divergente</code>: duas ou mais fontes que se contradizem, cada uma com seu trecho.</li>
+      <li><code>nao_encontrada</code>: o Oráculo explica que não sabe e sugere caminhos.</li>
+    </ul>
+    <p>Algumas ações dos cards não chamam a API:</p>
+    <div class="scroll">
+      <table class="tb stack">
+        <thead><tr><th>Botão na tela</th><th>O que o front faz</th><th>Chamada</th></tr></thead>
+        <tbody>
+          <tr><td>Fazer outra pergunta</td><td>Limpa e foca o campo de mensagem.</td><td>Nenhuma</td></tr>
+          <tr><td>Reformule sua pergunta</td><td>Copia a pergunta para o campo, para editar.</td><td>Nenhuma</td></tr>
+          <tr><td>Consulte as fontes</td><td>Abre <code>/fontes</code>.</td><td><code>GET /fontes</code></td></tr>
+          <tr><td>Peça ajuda à equipe</td><td>Abre <code>/equipe</code>.</td><td><code>GET /equipe</code></td></tr>
+          <tr><td>Registrar esta dúvida</td><td>Abre <code>/registrar</code> com a pergunta como título.</td><td><code>GET /registros/opcoes</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="eps" data-tela="perguntar"></div>
+  </div>
+</section>
+
+<section id="fontes">
+  <div class="wrap">
+    <h2>Fontes: só o que o perfil pode ver, com o total do espaço ao lado</h2>
+    <p class="route">Tela: <code>/fontes</code></p>
+    <p>Uma única chamada traz os indicadores e a tabela. O botão “Conectar fonte” ainda não tem endpoint (veja “Fora do escopo”).</p>
+    <div class="eps" data-tela="fontes"></div>
+  </div>
+</section>
+
+<section id="registrar">
+  <div class="wrap">
+    <h2>Registrar: rascunho exige só o título, publicação exige tudo</h2>
+    <p class="route">Tela: <code>/registrar</code></p>
+    <p>O primeiro “Salvar rascunho” cria o registro com <code>POST</code>. Os salvamentos seguintes e a publicação de um rascunho usam <code>PUT</code> no mesmo id. Publicar sem ter salvo rascunho antes vai direto no <code>POST</code> com <code>status: "publicado"</code>.</p>
+    <div class="eps" data-tela="registrar"></div>
+  </div>
+</section>
+
+<section id="equipe">
+  <div class="wrap">
+    <h2>Equipe: pessoas, grupos de acesso e convites</h2>
+    <p class="route">Tela: <code>/equipe</code></p>
+    <p>Os grupos (Produto, Engenharia, Operações) são os mesmos usados no acesso das fontes e no “Quem pode consultar?” do Registrar.</p>
+    <div class="eps" data-tela="equipe"></div>
+  </div>
+</section>
+
+<section id="configuracoes">
+  <div class="wrap">
+    <h2>Configurações: um objeto, lido e salvo inteiro</h2>
+    <p class="route">Tela: <code>/configuracoes</code></p>
+    <p>A tela edita tudo localmente e envia o objeto completo ao clicar em “Salvar alterações”. “Cancelar” só descarta no front. Cada preferência afeta outros endpoints:</p>
+    <div class="scroll">
+      <table class="tb stack">
+        <thead><tr><th>Campo</th><th>Efeito</th></tr></thead>
+        <tbody>
+          <tr><td><code>nome</code></td><td>Vira <code>workspace.nome</code> em <code>GET /me</code> e no menu lateral.</td></tr>
+          <tr><td><code>sinalizarDivergencias</code></td><td>Liga as respostas do tipo <code>divergente</code> em <code>POST /perguntas</code> (ver ponto em aberto 2).</td></tr>
+          <tr><td><code>revisaoDias</code></td><td>Vira <code>revisaoPadraoDias</code> em <code>GET /registros/opcoes</code>.</td></tr>
+          <tr><td><code>respostas.formato</code></td><td>Estilo do texto gerado em <code>POST /perguntas</code>.</td></tr>
+          <tr><td><code>respostas.maxFontes</code></td><td>Máximo de fontes citadas por resposta.</td></tr>
+          <tr><td><code>respostas.sugerirPerguntas</code></td><td>Reservado. O front ainda não mostra perguntas relacionadas.</td></tr>
+          <tr><td><code>notificacoes.*</code></td><td>E-mails e avisos enviados pelo backend.</td></tr>
+          <tr><td><code>seguranca.expiracaoSessaoHoras</code></td><td>Tempo sem uso até a sessão expirar.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="eps" data-tela="configuracoes"></div>
+  </div>
+</section>
+
+<section id="valores">
+  <div class="wrap">
+    <h2>Valores fixos aceitos em cada campo</h2>
+    <div class="scroll">
+      <table class="tb stack">
+        <thead><tr><th>Campo</th><th>Valores</th></tr></thead>
+        <tbody>
+          <tr><td><code>fonte.tipo</code></td><td><code>documento</code>, <code>conversa</code>, <code>email</code></td></tr>
+          <tr><td><code>resposta.tipo</code></td><td><code>com_fontes</code>, <code>divergente</code>, <code>nao_encontrada</code></td></tr>
+          <tr><td><code>avaliacao</code></td><td><code>util</code>, <code>nao_util</code>, <code>null</code></td></tr>
+          <tr><td><code>resposta.sugestoes[]</code></td><td><code>reformular</code>, <code>consultar_fontes</code>, <code>pedir_ajuda</code></td></tr>
+          <tr><td><code>registro.status</code></td><td><code>rascunho</code>, <code>publicado</code></td></tr>
+          <tr><td><code>revisaoDias</code></td><td><code>30</code>, <code>90</code>, <code>180</code>, <code>null</code> (sem revisão)</td></tr>
+          <tr><td><code>membro.papel</code></td><td><code>administrador</code>, <code>editor</code>, <code>membro</code></td></tr>
+          <tr><td><code>membro.situacao</code></td><td><code>ativo</code>, <code>convite_enviado</code></td></tr>
+          <tr><td><code>idioma</code></td><td><code>pt-BR</code>, <code>en-US</code>, <code>es</code></td></tr>
+          <tr><td><code>respostas.formato</code></td><td><code>passo_a_passo</code>, <code>resumo_curto</code>, <code>detalhado</code></td></tr>
+          <tr><td><code>respostas.maxFontes</code></td><td><code>2</code>, <code>3</code>, <code>5</code></td></tr>
+          <tr><td><code>seguranca.expiracaoSessaoHoras</code></td><td><code>8</code>, <code>24</code>, <code>168</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="em-aberto">
+  <div class="wrap">
+    <h2>Pontos em aberto para combinar antes de implementar</h2>
+    <ol class="qa">
+      <li><span>1</span><div><b>Quem pode convidar pessoas e salvar Configurações?</b><p>Sugestão: só <code>administrador</code>. Os demais papéis recebem 403 <code>SEM_PERMISSAO</code> e o front esconde os botões.</p></div></li>
+      <li><span>2</span><div><b>O que responder quando <code>sinalizarDivergencias</code> está desligado e as fontes conflitam?</b><p>Sugestão: <code>com_fontes</code> baseada na fonte mais recente, citando as duas.</p></div></li>
+      <li><span>3</span><div><b>Quanto tempo o Oráculo leva para responder?</b><p>O front espera até 30 s pelo <code>POST /perguntas</code>. Se passar disso com frequência, combinamos streaming (SSE) ou polling.</p></div></li>
+      <li><span>4</span><div><b>Como renovar a sessão?</b><p>Refresh token ou cookie de sessão, e como “Lembrar de mim” se combina com <code>expiracaoSessaoHoras</code>.</p></div></li>
+      <li><span>5</span><div><b>Para onde vai o pedido de revisão?</b><p>Quem recebe <code>responsavelRevisao</code> e por qual canal (e-mail, tarefa). O front só precisa do 202.</p></div></li>
+      <li><span>6</span><div><b>Quando o conhecimento publicado vira fonte?</b><p>Em quanto tempo entra no índice do Oráculo e se aparece em <code>GET /fontes</code>.</p></div></li>
+      <li><span>7</span><div><b>O histórico mostra só a conversa atual ou todas as perguntas do usuário?</b><p>A v1 do front pede as 20 mais recentes e mostra em ordem cronológica.</p></div></li>
+    </ol>
+    <h3>Fora do escopo agora</h3>
+    <p>Estes botões aparecem no front como “em breve” e ainda não precisam de endpoint: Esqueceu a senha, Solicitar acesso, Conectar fonte, Buscar em tudo (⌘K) e Ajuda.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Os exemplos de JSON usam os mesmos dados de exemplo dos mocks do app (<code>lib/data/mock/</code>). Os contratos de cada tela no Flutter ficam em <code>lib/features/*/*_contract.dart</code>, citados em cada endpoint como “Chamado por”.
+  </div>
+</footer>
+
+<script>
+{
+  // ---------- Dados de exemplo (iguais aos mocks do app) ----------
+  const U = {id: "usr_01", nome: "Integrante 01", email: "voce@empresa.com", papel: "administrador"};
+  const W = {id: "wsp_01", nome: "Equipe Produto", ambiente: "Ambiente de demonstração"};
+  const SESSAO = {accessToken: "eyJhbGciOiJIUzI1NiJ9.exemplo", expiraEm: "2026-12-10T19:00:00Z", usuario: U, workspace: W};
+
+  const R_FONTES = {
+    tipo: "com_fontes",
+    introducao: "Para publicar uma nova versão, siga o fluxo de release da equipe:",
+    passos: [
+      "Abra uma pull request para a branch principal e solicite a revisão.",
+      "Aguarde a aprovação e a conclusão dos testes automatizados.",
+      "Crie a tag da versão e acompanhe a execução do pipeline.",
+      "Valide a produção e registre a entrega no changelog."
+    ],
+    fontes: [
+      {id: "fnt_guia_publicacao", tipo: "documento", titulo: "Guia de publicação", data: "2026-08-05T00:00:00Z"},
+      {id: "fnt_canal_engenharia", tipo: "conversa", titulo: "#engenharia · Release", data: "2026-08-04T00:00:00Z"}
+    ],
+    atualizadoEm: "2026-08-05T00:00:00Z"
+  };
+  const R_DIV = {
+    tipo: "divergente",
+    titulo: "Encontrei duas orientações diferentes.",
+    explicacao: "As fontes apresentam regras diferentes para trabalho remoto. Não é possível confirmar qual está em vigor sem uma revisão.",
+    fontes: [
+      {id: "fnt_politica_hibrido", tipo: "documento", titulo: "Política de trabalho híbrido", data: "2026-06-12T00:00:00Z", trecho: "Até 2 dias remotos por semana."},
+      {id: "fnt_comunicado_pessoas", tipo: "email", titulo: "Comunicado de Pessoas", data: "2026-08-01T00:00:00Z", trecho: "Até 3 dias remotos por semana."}
+    ],
+    recomendacao: "Confirme a política atual com a equipe de Pessoas.",
+    responsavelRevisao: "equipe de Pessoas"
+  };
+  const R_NAO = {
+    tipo: "nao_encontrada",
+    titulo: "Ainda não encontrei essa informação.",
+    explicacao: "Não há informação suficiente nas fontes disponíveis para o seu perfil. Para evitar uma resposta incorreta, não vou fazer suposições.",
+    sugestoes: ["reformular", "consultar_fontes", "pedir_ajuda"],
+    observacao: "Nenhuma fonte adicional ou restrita foi exposta nesta consulta."
+  };
+  const troca = (id, pergunta, criadaEm, resposta) => ({id, pergunta, criadaEm, avaliacao: null, revisaoSolicitada: false, resposta});
+
+  const ACESSO_TODOS = {grupoId: null, rotulo: "Toda a equipe"};
+  const ACESSO_ENG = {grupoId: "grp_engenharia", rotulo: "Engenharia"};
+  const FONTES = {
+    resumo: {fontesConectadas: 24, trechosDisponiveis: 12400, ultimaSincronizacao: "2026-12-09T19:39:00Z"},
+    itens: [
+      {id: "fnt_manual_colaborador", nome: "Manual do colaborador", tipo: "documento", ultimaSincronizacao: "2026-12-09T19:39:00Z", acesso: ACESSO_TODOS},
+      {id: "fnt_canal_engenharia", nome: "Canal #engenharia", tipo: "conversa", ultimaSincronizacao: "2026-12-09T19:37:00Z", acesso: ACESSO_ENG},
+      {id: "fnt_comunicados_internos", nome: "Comunicados internos", tipo: "email", ultimaSincronizacao: "2026-12-09T19:30:00Z", acesso: ACESSO_TODOS},
+      {id: "fnt_guia_publicacao", nome: "Guia de publicação", tipo: "documento", ultimaSincronizacao: "2026-12-09T19:34:00Z", acesso: ACESSO_ENG},
+      {id: "fnt_politicas_empresa", nome: "Políticas da empresa", tipo: "documento", ultimaSincronizacao: "2026-12-09T18:42:00Z", acesso: ACESSO_TODOS}
+    ]
+  };
+
+  const REVISOES = [
+    {dias: 30, rotulo: "A cada 30 dias"},
+    {dias: 90, rotulo: "A cada 90 dias"},
+    {dias: 180, rotulo: "A cada 180 dias"},
+    {dias: null, rotulo: "Sem revisão programada"}
+  ];
+  const CONTEUDO = "1. Antes de começar: confira se a branch principal está verde.\n2. Durante a execução: acompanhe o pipeline até o fim.\n3. Como validar o resultado: rode o smoke test em produção.";
+  const REG_BODY = {titulo: "Como preparar uma publicação de versão", categoriaId: "cat_processos", conteudo: CONTEUDO, publicoId: "grp_engenharia", revisaoDias: 90, status: "rascunho"};
+  const REG = {
+    id: "reg_31b0", titulo: REG_BODY.titulo,
+    categoria: {id: "cat_processos", rotulo: "Processos e boas práticas"},
+    conteudo: CONTEUDO,
+    publico: {id: "grp_engenharia", rotulo: "Equipe de Engenharia"},
+    revisaoDias: 90, status: "rascunho", salvoEm: "2026-12-09T20:14:00Z", publicadoEm: null
+  };
+
+  const GRUPO = {
+    produto: {id: "grp_produto", nome: "Produto"},
+    engenharia: {id: "grp_engenharia", nome: "Engenharia"},
+    operacoes: {id: "grp_operacoes", nome: "Operações"}
+  };
+
+  const CONFIG = {
+    nome: "Equipe Produto",
+    idioma: "pt-BR",
+    descricao: "Conhecimento compartilhado entre Produto, Engenharia e Operações.",
+    sinalizarDivergencias: true,
+    revisaoDias: 90,
+    respostas: {formato: "passo_a_passo", maxFontes: 3, sugerirPerguntas: true},
+    notificacoes: {resumoSemanal: true, alertaDivergencias: true, lembretesRevisao: true, convitesAceitos: false},
+    seguranca: {expiracaoSessaoHoras: 24}
+  };
+
+  const ERRO_PADRAO = {erro: {codigo: "VALIDACAO", mensagem: "Revise os campos destacados.", campos: {titulo: "Use um título mais descritivo"}}};
+
+  // ---------- Telas e endpoints ----------
+  const TELAS = [
+    {id: "sessao", nome: "Login e menu", rota: "/login e menu lateral"},
+    {id: "inicio", nome: "Início", rota: "/inicio"},
+    {id: "perguntar", nome: "Perguntar", rota: "/perguntar"},
+    {id: "fontes", nome: "Fontes", rota: "/fontes"},
+    {id: "registrar", nome: "Registrar", rota: "/registrar"},
+    {id: "equipe", nome: "Equipe", rota: "/equipe"},
+    {id: "configuracoes", nome: "Configurações", rota: "/configuracoes"}
+  ];
+
+  const EP = [
+    {id: "post-auth-login", tela: "sessao", m: "POST", p: "/auth/login", publico: true,
+      d: "Entra com e-mail e senha.",
+      por: "LoginContract.entrar()",
+      req: {email: "voce@empresa.com", senha: "minhasenha123", lembrarDeMim: true},
+      res: [{s: "200 OK", b: SESSAO}],
+      err: [["401", "CREDENCIAIS_INVALIDAS", "E-mail ou senha não conferem. O front mostra a mensagem acima do botão Entrar."],
+            ["422", "VALIDACAO", "E-mail sem formato válido ou senha com menos de 8 caracteres (mesma regra do front)."]],
+      n: ["`lembrarDeMim: true` pede uma sessão que sobreviva ao fechar o navegador (ver ponto em aberto 4)."]},
+    {id: "get-me", tela: "sessao", m: "GET", p: "/me",
+      d: "Restaura a sessão ao recarregar a página e preenche o rodapé do menu lateral.",
+      por: "AppShell (menu lateral)",
+      res: [{s: "200 OK", b: {usuario: U, workspace: W}}],
+      err: [["401", "SESSAO_EXPIRADA", "Token ausente ou vencido. O front volta para /login."]]},
+
+    {id: "get-inicio", tela: "inicio", m: "GET", p: "/inicio",
+      d: "Números do card Visão geral e perguntas sugeridas abaixo do campo.",
+      por: "InicioContract.carregarResumo()",
+      res: [{s: "200 OK", b: {
+        resumo: {trechosIndexados: 12400, fontesDisponiveis: 0.98, perguntasRespondidasMes: 342},
+        sugestoes: ["Como publicar uma nova versão?", "Como solicitar férias?", "Quantos dias posso trabalhar remotamente?"]}}],
+      n: ["`fontesDisponiveis` é uma fração de 0 a 1: fontes acessíveis ao usuário cuja última sincronização deu certo. O front mostra “98%”.",
+          "`trechosIndexados` conta só as fontes do perfil. `perguntasRespondidasMes` é do espaço inteiro, no mês corrente.",
+          "Até 3 sugestões. O front mostra uma por botão e envia o texto para /perguntar."]},
+
+    {id: "get-perguntas", tela: "perguntar", m: "GET", p: "/perguntas",
+      d: "Histórico de perguntas do usuário, da mais antiga para a mais recente.",
+      por: "PerguntarContract.iniciar()",
+      q: [["limite", "1 a 50, padrão 20", "opcional"]],
+      res: [{s: "200 OK", b: {itens: [troca("prg_7c40", "Qual é o processo para publicar uma nova versão?", "2026-12-09T19:20:04Z", R_FONTES)]}}],
+      n: ["Usado quando a tela abre sem pergunta. Cada item tem o mesmo formato da resposta de `POST /perguntas`."]},
+    {id: "post-perguntas", tela: "perguntar", m: "POST", p: "/perguntas", wide: true,
+      d: "Faz uma pergunta e devolve a resposta do Oráculo. O campo resposta.tipo define qual card a tela mostra; abaixo, um exemplo de cada tipo.",
+      por: "PerguntarContract.perguntar() e enviarMensagem()",
+      req: {pergunta: "Quantos dias posso trabalhar remotamente?"},
+      res: [
+        {s: "201 Created, tipo com_fontes", b: troca("prg_7c41", "Qual é o processo para publicar uma nova versão?", "2026-12-09T19:42:10Z", R_FONTES)},
+        {s: "201 Created, tipo divergente", b: troca("prg_7c42", "Quantos dias posso trabalhar remotamente?", "2026-12-09T19:43:02Z", R_DIV)},
+        {s: "201 Created, tipo nao_encontrada", b: troca("prg_7c43", "Qual ferramenta será usada no próximo semestre?", "2026-12-09T19:44:15Z", R_NAO)}
+      ],
+      err: [["422", "VALIDACAO", "`pergunta` vazia ou com mais de 500 caracteres."],
+            ["504", "ORACULO_INDISPONIVEL", "Sem resposta em 30 s. O front mostra erro e permite tentar de novo."]],
+      n: ["Os textos (`introducao`, `passos`, `titulo`, `explicacao`, `recomendacao`, `observacao`) chegam prontos e são exibidos como vieram. Etiquetas como “Informações divergentes” e os botões são do front.",
+          "`passos` vem sem numeração: o front numera.",
+          "`fontes` respeita `respostas.maxFontes` e as regras 1 a 5.",
+          "Em `divergente`, todas as fontes trazem `trecho`. Em `com_fontes`, `trecho` é omitido."]},
+    {id: "put-avaliacao", tela: "perguntar", m: "PUT", p: "/perguntas/{id}/avaliacao",
+      d: "Botões Sim e Não de “Esta resposta foi útil?”.",
+      por: "PerguntarContract.avaliar()",
+      req: {avaliacao: "util"},
+      res: [{s: "200 OK", b: {id: "prg_7c41", avaliacao: "util"}}],
+      err: [["404", "NAO_ENCONTRADO", "Pergunta não existe ou é de outro usuário."],
+            ["422", "AVALIACAO_NAO_PERMITIDA", "Só respostas do tipo com_fontes são avaliadas."]],
+      n: ["`avaliacao: null` desfaz (o usuário clicou de novo na mesma opção)."]},
+    {id: "post-revisao", tela: "perguntar", m: "POST", p: "/perguntas/{id}/revisao",
+      d: "Botão Solicitar revisão de uma resposta divergente.",
+      por: "PerguntarContract.solicitarRevisao()",
+      res: [{s: "202 Accepted", b: {id: "prg_7c42", revisaoSolicitada: true}}],
+      err: [["404", "NAO_ENCONTRADO", "Pergunta não existe ou é de outro usuário."],
+            ["422", "REVISAO_NAO_PERMITIDA", "Só respostas do tipo divergente."]],
+      n: ["Idempotente: repetir devolve 200 com o mesmo corpo. O front desabilita o botão depois do primeiro clique.",
+          "O pedido vai para `responsavelRevisao` (ver ponto em aberto 5)."]},
+
+    {id: "get-fontes", tela: "fontes", m: "GET", p: "/fontes",
+      d: "Indicadores e tabela da Biblioteca de fontes.",
+      por: "FontesContract.carregar()",
+      q: [["tipo", "documento, conversa ou email", "opcional"], ["busca", "parte do nome, sem diferenciar acento e maiúscula", "opcional"]],
+      res: [{s: "200 OK", b: FONTES}],
+      n: ["`itens` traz só as fontes que o perfil pode ver. `resumo.fontesConectadas` é o total do espaço: o front mostra “5 de 24 fontes”.",
+          "Hoje o front filtra tipo e busca localmente; os parâmetros ficam para quando a lista crescer.",
+          "`acesso.grupoId: null` significa Toda a equipe."]},
+
+    {id: "get-registros-opcoes", tela: "registrar", m: "GET", p: "/registros/opcoes",
+      d: "Opções das listas do formulário e as dicas do card lateral.",
+      por: "RegistrarContract (categorias, publicos, opcoesRevisao, dicas)",
+      res: [{s: "200 OK", b: {
+        categorias: [
+          {id: "cat_processos", rotulo: "Processos e boas práticas"},
+          {id: "cat_decisoes", rotulo: "Decisões"},
+          {id: "cat_aprendizados", rotulo: "Aprendizados"},
+          {id: "cat_ferramentas", rotulo: "Ferramentas e acessos"}],
+        publicos: [
+          {id: "todos", rotulo: "Toda a equipe"},
+          {id: "grp_produto", rotulo: "Equipe de Produto"},
+          {id: "grp_engenharia", rotulo: "Equipe de Engenharia"},
+          {id: "grp_operacoes", rotulo: "Equipe de Operações"}],
+        revisoes: REVISOES,
+        revisaoPadraoDias: 90,
+        dicas: ["Dê contexto ao assunto", "Escreva passos objetivos", "Inclua referências", "Defina quem pode acessar"]}}],
+      n: ["`revisaoPadraoDias` vem de `revisaoDias` nas Configurações e já chega selecionado.",
+          "`publicos` usa o id reservado `todos` para Toda a equipe; os demais são os grupos de acesso."]},
+    {id: "post-registros", tela: "registrar", m: "POST", p: "/registros",
+      d: "Cria um registro: rascunho (Salvar rascunho) ou já publicado (Publicar conhecimento).",
+      por: "RegistrarContract.salvarRascunho() e publicar()",
+      req: REG_BODY,
+      res: [{s: "201 Created", b: REG}],
+      err: [["422", "VALIDACAO", "Regras nas notas abaixo; `campos` traz a mensagem de cada campo."]],
+      n: ["Rascunho exige só `titulo` (5 ou mais caracteres). Publicado exige também `categoriaId`, `publicoId` e `conteudo` (20 ou mais caracteres).",
+          "Mensagens que o front já usa: “Dê um título ao registro”, “Use um título mais descritivo”, “Escolha uma categoria”, “Descreva o conhecimento”, “Conte um pouco mais (mínimo de 20 caracteres)”, “Defina quem pode consultar”.",
+          "O título pode chegar preenchido com uma dúvida que o Oráculo não respondeu (botão Registrar esta dúvida)."]},
+    {id: "put-registros", tela: "registrar", m: "PUT", p: "/registros/{id}",
+      d: "Salva de novo o mesmo rascunho ou publica um rascunho existente.",
+      por: "RegistrarContract.salvarRascunho() e publicar()",
+      req: Object.assign({}, REG_BODY, {status: "publicado"}),
+      res: [{s: "200 OK", b: Object.assign({}, REG, {status: "publicado", salvoEm: "2026-12-09T20:21:00Z", publicadoEm: "2026-12-09T20:21:00Z"})}],
+      err: [["404", "NAO_ENCONTRADO", "Registro não existe ou é de outra pessoa."],
+            ["409", "REGISTRO_PUBLICADO", "Na v1 só rascunhos podem ser editados."],
+            ["422", "VALIDACAO", "Mesmas regras do POST."]],
+      n: ["Ao publicar, o conhecimento passa a ser fonte do Oráculo para o público escolhido (ver ponto em aberto 6)."]},
+
+    {id: "get-equipe", tela: "equipe", m: "GET", p: "/equipe",
+      d: "Indicadores, grupos de acesso e a tabela de pessoas.",
+      por: "EquipeContract.carregar()",
+      res: [{s: "200 OK (exemplo resumido: a lista traz todas as pessoas)", b: {
+        resumo: {pessoasNoEspaco: 12, gruposDeAcesso: 3, convitesPendentes: 2},
+        grupos: [GRUPO.produto, GRUPO.engenharia, GRUPO.operacoes],
+        membros: [
+          {id: "usr_01", nome: "Integrante 01", email: "integrante01@empresa.com", grupo: GRUPO.produto, papel: "administrador", situacao: "ativo"},
+          {id: "usr_02", nome: "Integrante 02", email: "integrante02@empresa.com", grupo: GRUPO.engenharia, papel: "editor", situacao: "ativo"},
+          {id: "usr_05", nome: "Integrante 05", email: "integrante05@empresa.com", grupo: GRUPO.produto, papel: "membro", situacao: "convite_enviado"}]}}],
+      n: ["`nome` pode ser `null` em convite ainda não aceito; o front mostra o e-mail no lugar.",
+          "Sem paginação na v1: os espaços têm dezenas de pessoas."]},
+    {id: "post-convites", tela: "equipe", m: "POST", p: "/equipe/convites",
+      d: "Diálogo Convidar pessoa: envia o convite por e-mail e já devolve a nova linha da tabela.",
+      por: "EquipeContract.convidar()",
+      req: {email: "nova@empresa.com", grupoId: "grp_engenharia", papel: "editor"},
+      res: [{s: "201 Created", b: {
+        membro: {id: "usr_13", nome: null, email: "nova@empresa.com", grupo: GRUPO.engenharia, papel: "editor", situacao: "convite_enviado"},
+        resumo: {pessoasNoEspaco: 13, gruposDeAcesso: 3, convitesPendentes: 3}}}],
+      err: [["403", "SEM_PERMISSAO", "Papel do usuário não pode convidar (ver ponto em aberto 1)."],
+            ["409", "JA_E_MEMBRO", "“Essa pessoa já faz parte do espaço”, em `campos.email`."],
+            ["422", "VALIDACAO", "“Digite um e-mail válido” ou grupoId inexistente."]],
+      n: ["O e-mail é normalizado em minúsculas antes de comparar.", "O resumo volta atualizado para o front não precisar recarregar a tela."]},
+
+    {id: "get-configuracoes", tela: "configuracoes", m: "GET", p: "/configuracoes",
+      d: "Valores atuais das quatro abas e as opções de cada lista.",
+      por: "ConfiguracoesContract.carregar()",
+      res: [{s: "200 OK", b: {
+        valores: CONFIG,
+        opcoes: {
+          idiomas: [{valor: "pt-BR", rotulo: "Português (Brasil)"}, {valor: "en-US", rotulo: "English (US)"}, {valor: "es", rotulo: "Español"}],
+          revisoes: REVISOES,
+          formatos: [{valor: "passo_a_passo", rotulo: "Passo a passo"}, {valor: "resumo_curto", rotulo: "Resumo curto"}, {valor: "detalhado", rotulo: "Detalhado"}],
+          maxFontes: [2, 3, 5],
+          expiracaoSessaoHoras: [8, 24, 168]}}}]},
+    {id: "put-configuracoes", tela: "configuracoes", m: "PUT", p: "/configuracoes",
+      d: "Botão Salvar alterações: envia o objeto valores completo.",
+      por: "ConfiguracoesContract.salvar()",
+      req: Object.assign({}, CONFIG, {sinalizarDivergencias: false}),
+      res: [{s: "200 OK", b: {valores: Object.assign({}, CONFIG, {sinalizarDivergencias: false})}}],
+      err: [["403", "SEM_PERMISSAO", "Papel do usuário não pode alterar (ver ponto em aberto 1)."],
+            ["422", "VALIDACAO", "`nome` vazio (“Dê um nome ao espaço”) ou com menos de 3 caracteres (“Use pelo menos 3 caracteres”), ou valor fora das opções."]],
+      n: ["O backend remove espaços no início e no fim de `nome` e `descricao`.", "Os efeitos em outros endpoints estão na tabela acima."]}
+  ];
+
+  // ---------- Renderização ----------
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const fmt = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+  const badge = m => `<span class="m m-${m.toLowerCase()}">${m}</span>`;
+  const bloco = (rotulo, obj) => `<div class="code"><div class="code-h"><span>${esc(rotulo)}</span><button type="button" class="cp">Copiar</button></div><pre><code>${esc(JSON.stringify(obj, null, 2))}</code></pre></div>`;
+  const tabela = (cab, linhas, numCol) => `<div class="scroll"><table class="tb stack"><thead><tr>${cab.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${linhas.map(l => `<tr>${l.map((c, i) => `<td${i === numCol ? ' class="n"' : ""}>${i === 1 && numCol === 0 ? `<code>${esc(c)}</code>` : fmt(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+  const card = e => {
+    const q = e.q ? `<h4>Parâmetros de consulta</h4>${tabela(["Nome", "Valores", "Uso"], e.q.map(([n, v, u]) => ["`" + n + "`", v, u]), -1)}` : "";
+    const req = e.req ? bloco("Corpo (JSON)", e.req) : (e.q ? "" : '<p class="none">Sem corpo.</p>');
+    const res = e.res.map(r => r.b === null ? `<p class="none"><b>${esc(r.s)}</b>, sem corpo.</p>` : bloco(r.s, r.b)).join("");
+    const err = e.err ? `<h4>Erros</h4>${tabela(["Status", "Código", "Quando"], e.err, 0)}` : "";
+    const notas = e.n ? `<h4>Notas</h4><ul class="notes">${e.n.map(x => `<li>${fmt(x)}</li>`).join("")}</ul>` : "";
+    return `<article class="ep${e.wide ? " wide" : ""}" id="${e.id}">
+      <div class="ep-h">${badge(e.m)}<code class="path">${esc(e.p)}</code>${e.publico ? '<span class="pub">sem token</span>' : ""}</div>
+      <p class="ep-d">${esc(e.d)}</p>
+      <p class="por">Chamado por <code>${esc(e.por)}</code></p>
+      <div class="ep-b">
+        <div class="a-req"><h4>Request</h4>${q}${req}</div>
+        <div class="a-res"><h4>Response</h4>${res}</div>
+        ${err || notas ? `<div class="a-err">${err}${notas}</div>` : ""}
+      </div>
+    </article>`;
+  };
+
+  document.getElementById("mapa").innerHTML = TELAS.map(t => `<div class="row">
+      <div><b>${esc(t.nome)}</b><small>${esc(t.rota)}</small></div>
+      <div class="pins">${EP.filter(e => e.tela === t.id).map(e => `<a class="pin" href="#${e.id}">${badge(e.m)}<code>${esc(e.p)}</code></a>`).join("")}</div>
+    </div>`).join("");
+
+  for (const box of document.querySelectorAll(".eps")) {
+    box.innerHTML = EP.filter(e => e.tela === box.dataset.tela).map(card).join("");
+  }
+  document.getElementById("erro-padrao").innerHTML = bloco("Corpo de erro (exemplo de 422)", ERRO_PADRAO);
+
+  document.addEventListener("click", async ev => {
+    const btn = ev.target.closest(".cp");
+    if (!btn) return;
+    const texto = btn.closest(".code").querySelector("pre").textContent;
+    try {
+      await navigator.clipboard.writeText(texto);
+      btn.textContent = "Copiado";
+    } catch (erro) {
+      btn.textContent = "Selecione e copie";
+    }
+    setTimeout(() => { btn.textContent = "Copiar"; }, 1600);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+name: frontend_flutter
+description: "Interface web do Oráculo Digital."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.12.0 <4.0.0'
+
+dependencies:
+  file_picker: ^10.3.0
+  flutter:
+    sdk: flutter
+  google_fonts: ^8.2.1
+  http: ^1.7.0
+  http_parser: ^4.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/deployers-logo-horizontal.jpg
+    - assets/knowledge-overload.png
