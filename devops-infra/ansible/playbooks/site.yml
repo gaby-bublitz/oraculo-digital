@@ -1,0 +1,16 @@
+---
+# Playbook principal: prepara um runner/VM Ubuntu com tudo que a pipeline
+# precisa. Idempotente — pode ser rodado de novo sem efeitos colaterais.
+# Execução real requer autorização explícita da dupla DevOps — ver
+# docs/restricoes-fase-atual.md no repositório `docs`.
+- name: Preparar ambiente de runner/VM Ubuntu
+  hosts: gitlab_runners
+  become: true
+  gather_facts: true
+  roles:
+    - preflight_checks
+    - docker
+    - aws_cli
+    - kubectl
+    - helm
+    - gitlab_runner

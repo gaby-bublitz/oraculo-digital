@@ -1,0 +1,22 @@
+\set ON_ERROR_STOP on
+
+\getenv auth_password APP_AUTH_PASSWORD
+\getenv knowledge_password APP_KNOWLEDGE_PASSWORD
+\getenv rag_password APP_RAG_PASSWORD
+\getenv chat_password APP_CHAT_PASSWORD
+
+CREATE ROLE app_auth
+    LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+    PASSWORD :'auth_password';
+
+CREATE ROLE app_knowledge
+    LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+    PASSWORD :'knowledge_password';
+
+CREATE ROLE app_rag
+    LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+    PASSWORD :'rag_password';
+
+CREATE ROLE app_chat
+    LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE
+    PASSWORD :'chat_password';

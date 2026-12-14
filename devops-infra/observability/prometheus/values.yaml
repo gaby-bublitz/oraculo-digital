@@ -1,0 +1,34 @@
+---
+# values.yaml de exemplo para o chart prometheus-community/kube-prometheus-stack.
+# Instalação opcional, só depois de validar capacidade real do cluster
+# (ver docs/checklist-decisoes-desafio.md). Nada aqui é aplicado automaticamente.
+#
+# helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+# helm install prometheus prometheus-community/kube-prometheus-stack -f values.yaml -n observability --create-namespace
+
+prometheus:
+  prometheusSpec:
+    # Cluster pequeno/compartilhado — não guardar métricas por muito tempo.
+    retention: 7d
+    resources:
+      requests:
+        cpu: 200m
+        memory: 400Mi
+      limits:
+        cpu: 500m
+        memory: 800Mi
+    serviceMonitorSelectorNilUsesHelmValues: false
+
+alertmanager:
+  # Habilitar só se o hackathon precisar de alertas reais.
+  enabled: false
+
+grafana:
+  # Grafana é instalado pelo chart próprio em observability/grafana/values.yaml.
+  enabled: false
+
+nodeExporter:
+  enabled: true
+
+kubeStateMetrics:
+  enabled: true

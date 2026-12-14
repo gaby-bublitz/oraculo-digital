@@ -1,0 +1,14 @@
+---
+write-kubeconfig-mode: "0600"
+
+secrets-encryption: true
+
+disable:
+  - metrics-server
+
+cluster-cidr: 10.42.0.0/16
+service-cidr: 10.43.0.0/16
+
+node-label:
+  - "environment=dev"
+  - "project=oraculo-digital"

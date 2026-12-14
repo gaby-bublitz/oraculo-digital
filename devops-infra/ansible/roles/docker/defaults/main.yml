@@ -1,0 +1,3 @@
+---
+# Usuários locais que devem usar docker sem sudo.
+docker_users: []
