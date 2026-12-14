@@ -1,0 +1,85 @@
+---
+# Publish, deploy por digest imutável e smoke test. Credenciais AWS vêm
+# sempre de OIDC (id_tokens), nunca de access keys fixas em variáveis de CI.
+
+.aws_oidc_auth: &aws_oidc_auth
+  id_tokens:
+    AWS_ID_TOKEN:
+      aud: https://gitlab.com
+  before_script:
+    # AWS_CI_ROLE_ARN é definido por ambiente (hml/main) nas CI/CD variables do projeto.
+    - export AWS_ROLE_ARN="$AWS_CI_ROLE_ARN"
+    - export AWS_WEB_IDENTITY_TOKEN_FILE="$(pwd)/aws-oidc-token"
+    - echo "$AWS_ID_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+
+publish:
+  <<: *aws_oidc_auth
+  stage: publish
+  image: amazon/aws-cli:2.43.3
+  # optional: true porque merge_gate só existe em pipeline de merge request
+  # (rules do job); em pipeline de branch (push direto em hml) ele não
+  # existe, e needs: ["merge_gate"] sem optional quebraria o lint/pipeline.
+  needs:
+    - job: merge_gate
+      optional: true
+  script:
+    - aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+    - docker build -t "$ECR_REGISTRY/$APP_NAME:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$ECR_REGISTRY/$APP_NAME:$CI_COMMIT_SHORT_SHA"
+    - >-
+      IMAGE_DIGEST=$(aws ecr describe-images
+      --repository-name "$APP_NAME"
+      --image-ids imageTag="$CI_COMMIT_SHORT_SHA"
+      --query 'imageDetails[0].imageDigest' --output text
+      --region "$AWS_REGION")
+    - echo "IMAGE_DIGEST=$IMAGE_DIGEST" > image-digest.env
+  artifacts:
+    reports:
+      dotenv: image-digest.env
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "hml"'
+
+deploy_hml:
+  <<: *aws_oidc_auth
+  stage: deploy
+  # bitnami/kubectl parou de publicar tags versionadas (só "latest") —
+  # mesma troca já feita no .gitlab-ci.yml deste repositório.
+  image: alpine/k8s:1.30.14
+  needs: ["publish"]
+  environment:
+    name: hml
+  script:
+    - aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
+    - cd devops-infra/kubernetes/overlays/hml || cd kubernetes/overlays/hml
+    - kubectl set image deployment/app app="$ECR_REGISTRY/$APP_NAME@$IMAGE_DIGEST" -n hml --record
+    - kubectl rollout status deployment/app -n hml --timeout=120s
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "hml"'
+
+deploy_prd:
+  <<: *aws_oidc_auth
+  stage: deploy
+  image: alpine/k8s:1.30.14
+  environment:
+    name: prd
+  script:
+    # PRD promove o MESMO digest aprovado em HML — nunca reconstrói a imagem.
+    - aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
+    - kubectl set image deployment/app app="$ECR_REGISTRY/$APP_NAME@$IMAGE_DIGEST_APPROVED" -n prd --record
+    - kubectl rollout status deployment/app -n prd --timeout=120s
+  rules:
+    # Promoção para PRD sempre mediante autorização (job manual).
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+
+smoke_test:
+  stage: smoke-test
+  image: curlimages/curl:latest
+  script:
+    - curl -sf --retry 5 --retry-delay 5 "$APP_HEALTH_URL" || (echo "Smoke test falhou" && exit 1)
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "hml" || $CI_COMMIT_BRANCH == "main"'
+
+# Rollback (documentado, não automático): em caso de falha pós-deploy,
+#   kubectl rollout undo deployment/app -n <hml|prd>
+# e registrar o incidente em devops-infra/docs/.

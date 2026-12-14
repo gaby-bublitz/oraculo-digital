@@ -1,0 +1,63 @@
+---
+# PRD — deploy manual (gate no GitLab)
+# 2 réplicas nos backends (rolling update sem indisponibilidade), TLS na borda
+appEnv: "prd"
+
+components:
+  api-java:
+    enabled: true
+    image: oraculo/api-java
+    port: 8080
+    replicas: 2
+    healthPath: /health
+    readyPath: /ready
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+
+  api-csharp:
+    enabled: true
+    image: oraculo/api-csharp
+    port: 8080
+    replicas: 2
+    healthPath: /health
+    readyPath: /ready
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        memory: 1Gi
+
+  app-flutter:
+    enabled: true
+    image: oraculo/app-flutter
+    port: 80
+    replicas: 1
+    healthPath: /
+    readyPath: /
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+postgres:
+  enabled: true
+  image: pgvector/pgvector
+  tag: pg16
+  storage: 5Gi
+  storageClassName: local-path
+  port: 5432
+
+ingress:
+  enabled: true
+  className: nginx
+  host: ""  # TODO: DNS de produção
+  tls:
+    enabled: false  # ativar com cert-manager + Let's Encrypt pós-hackathon
+    secretName: oraculo-tls

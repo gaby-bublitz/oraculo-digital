@@ -1,0 +1,47 @@
+---
+# Merge Gate fail-closed.
+# Exige sucesso das etapas anteriores e relatórios válidos.
+
+merge_gate:
+  stage: merge-gate
+  image: python:3.12-slim
+  dependencies:
+    - trivy_fs
+    - trivy_image
+  script:
+    - |
+      python - <<'PY'
+      import json
+      from pathlib import Path
+
+      reports = [
+          "trivy-fs-report.json",
+          "trivy-image-report.json",
+      ]
+
+      for report in reports:
+          path = Path(report)
+
+          if not path.is_file() or path.stat().st_size == 0:
+              raise SystemExit(f"Relatorio ausente: {report}")
+
+          data = json.loads(path.read_text())
+
+          results = data.get("Results")
+
+          if not isinstance(results, list) or not results:
+              raise SystemExit(f"Resultados invalidos: {report}")
+
+          for result in results:
+              for vuln in result.get("Vulnerabilities") or []:
+                  if vuln.get("Severity") in ("HIGH", "CRITICAL"):
+                      raise SystemExit(
+                          f"Vulnerabilidade bloqueante: {report}"
+                      )
+
+          print(f"Relatorio aprovado: {report}")
+
+      print("MERGE GATE APROVADO")
+      PY
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

@@ -1,0 +1,87 @@
+{{/*
+Um Deployment por componente declarado em .Values.components
+Probes: liveness = /health, readiness = /ready (contrato acordado no Dia 1).
+*/}}
+{{- range $name, $comp := .Values.components }}
+{{- if $comp.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "oraculo.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+    app.kubernetes.io/component: {{ $name }}
+
+spec:
+  replicas: {{ $comp.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+
+  template:
+    metadata:
+       labels:
+        {{- include "oraculo.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: {{ $name }}
+    spec:
+      {{- with $comp.migrationCommand }}
+      initContainers:
+        - name: migrate
+          image: "{{ $.Values.imageRegistry }}/{{ $comp.image }}:{{ $comp.tag | default $.Values.imageTag }}"
+          imagePullPolicy: IfNotPresent
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- with $comp.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.imageRegistry }}/{{ $comp.image }}:{{ $comp.tag | default $.Values.imageTag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: {{ $comp.port }}
+          envFrom:
+            - configMapRef:
+                name: oraculo-config
+            {{- if not $comp.skipSharedSecret }}
+            - secretRef:
+                name: oraculo-secrets
+                optional: true
+            {{- end }}
+          {{- with $comp.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+          {{- with $comp.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          livenessProbe:
+            httpGet:
+              path: {{ $comp.healthPath }}
+              port: {{ $comp.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: {{ $comp.probeTimeoutSeconds | default 1 }}
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: {{ $comp.readyPath }}
+              port: {{ $comp.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: {{ $comp.probeTimeoutSeconds | default 1 }}
+            failureThreshold: 3
+
+          resources:
+            {{- toYaml $comp.resources | nindent 12 }}
+{{- end }} {{/* fecha if */}}
+{{- end }} {{/* fecha range */}}

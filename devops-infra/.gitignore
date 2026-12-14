@@ -1,0 +1,14 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+!*.tfvars.example
+crash.log
+
+# Ansible
+*.retry
+
+# Diversos
+.DS_Store

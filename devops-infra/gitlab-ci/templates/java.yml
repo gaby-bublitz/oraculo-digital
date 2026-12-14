@@ -1,0 +1,53 @@
+---
+# Template de pipeline para backend-java.
+
+.java_cache: &java_cache
+  cache:
+    key: "$CI_COMMIT_REF_SLUG-maven"
+    paths:
+      - .m2/repository
+
+validate_java:
+  stage: validate
+  image: maven:3.9.9-eclipse-temurin-21-alpine
+  <<: *java_cache
+  script:
+    - mvn -B -Dmaven.repo.local=.m2/repository validate
+
+test_java:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-21-alpine
+  <<: *java_cache
+  script:
+    - mvn -B -Dmaven.repo.local=.m2/repository test
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+build_java:
+  stage: build
+  image: maven:3.9.9-eclipse-temurin-21-alpine
+  <<: *java_cache
+  script:
+    - mvn -B -Dmaven.repo.local=.m2/repository package -DskipTests
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 7 days
+
+build_container:
+  extends: .build_container
+
+trivy_fs:
+  extends: .trivy_fs
+  dependencies: []
+
+trivy_image:
+  extends: .trivy_image
+  dependencies:
+    - build_container
+
+secret_detection:
+  extends: .secret_detection
+  dependencies: []
