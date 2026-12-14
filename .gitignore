@@ -1,0 +1,6 @@
+.env
+*.pem
+*.key
+oraculo-dev*
+.DS_Store
+Thumbs.db
