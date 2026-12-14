@@ -1,0 +1,133 @@
+# Oraculo Digital - backend C#
+# CI/CD do MVP com deployment manual no K3s.
+
+include:
+  - project: "devs2blu-hackathon-grupo-02/devops-infra"
+    ref: hml
+    file:
+      - "/gitlab-ci/templates/stages.yml"
+      - "/gitlab-ci/templates/security.yml"
+      - "/gitlab-ci/templates/merge-gate.yml"
+      - "/gitlab-ci/templates/deploy.yml"
+      - "/gitlab-ci/templates/csharp.yml"
+
+variables:
+  APP_NAME: "backend-csharp"
+  AWS_REGION: "us-east-1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "hml"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+validate_csharp:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet --info
+    - dotnet restore backend-csharp.slnx
+  rules:
+    - when: on_success
+
+test_csharp:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - mkdir -p test-results
+    - >
+      dotnet test
+      tests/OraculoChat.Api.Tests/OraculoChat.Api.Tests.csproj
+      --configuration Release
+      --logger "junit;LogFilePath=$CI_PROJECT_DIR/test-results/{assembly}.xml"
+  artifacts:
+    when: always
+    reports:
+      junit: "test-results/*.xml"
+    paths:
+      - test-results/
+    expire_in: 7 days
+  rules:
+    - when: on_success
+
+build_csharp:
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - >
+      dotnet publish
+      src/OraculoChat.Api/OraculoChat.Api.csproj
+      --configuration Release
+      --output publish
+      /p:UseAppHost=false
+    - test -s publish/OraculoChat.Api.dll
+    - test -s publish/OraculoChat.Api.deps.json
+  artifacts:
+    paths:
+      - publish/
+    expire_in: 7 days
+  rules:
+    - when: on_success
+
+trivy_fs:
+  dependencies:
+    - build_csharp
+  image:
+    name: aquasec/trivy:0.77.0
+    entrypoint: [""]
+  script:
+    - test -s publish/OraculoChat.Api.deps.json
+    - >
+      trivy fs
+      --scanners vuln,secret
+      --exit-code 1
+      --severity CRITICAL,HIGH
+      --no-progress
+      --format json
+      --output trivy-fs-report.json
+      .
+  artifacts:
+    when: always
+    paths:
+      - trivy-fs-report.json
+    expire_in: 30 days
+  rules:
+    - when: on_success
+
+merge_gate:
+  needs:
+    - job: validate_csharp
+      artifacts: false
+    - job: test_csharp
+      artifacts: false
+    - job: build_csharp
+      artifacts: false
+    - job: trivy_fs
+      artifacts: true
+  script:
+    - test -s trivy-fs-report.json
+    - echo "Merge gate OK"
+  rules:
+    - when: on_success
+
+# Scan da imagem antes do deployment manual.
+trivy_image:
+  rules:
+    - when: never
+
+# EKS/ECR nao utilizados no MVP atual.
+publish:
+  rules:
+    - when: never
+
+deploy_hml:
+  rules:
+    - when: never
+
+deploy_prd:
+  rules:
+    - when: never
+
+smoke_test:
+  rules:
+    - when: never

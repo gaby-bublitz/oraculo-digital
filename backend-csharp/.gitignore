@@ -1,0 +1,18 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.idea/
+appsettings.*.local.json
+.env
+.DS_Store
+
+# Notas de ferramentas de IA usadas localmente por quem edita este repositório
+# — não fazem parte da documentação do time e nunca devem ser publicadas.
+CLAUDE.md
+CLAUDE.local.md
+
+# Resultados de testes (gerados pela pipeline / localmente)
+TestResults/
+test-results/
